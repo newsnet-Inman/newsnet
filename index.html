@@ -887,7 +887,13 @@ function focusCompany() {
 function focusPin(p) {
   state.selectedId = p.id;
   const distTxt = p.distance_m ? (' · ' + p.distance_m + 'm') : '';
-  focusMap(p.lat, p.lng, 17, displayName(p.name) + distTxt + ' · 두 손가락으로 이동');
+  const src = 'https://maps.google.com/maps?saddr=' +
+    Number(COMPANY.lat).toFixed(6) + ',' + Number(COMPANY.lng).toFixed(6) +
+    '&daddr=' + Number(p.lat).toFixed(6) + ',' + Number(p.lng).toFixed(6) +
+    '&dirflg=w&output=embed';
+  const frame = document.getElementById('realMapFrame');
+  if (frame && frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+  document.getElementById('mapFocusLabel').textContent = '회사 → ' + displayName(p.name) + distTxt + ' 도보 길찾기';
   renderLists();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
