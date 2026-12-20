@@ -949,7 +949,7 @@ async function focusPin(p) {
 
   const myReq = ++_routeReqId;
   try {
-    const url = 'https://router.project-osrm.org/route/v1/foot/' +
+    const url = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/' +
       Number(COMPANY.lng).toFixed(6) + ',' + Number(COMPANY.lat).toFixed(6) + ';' +
       Number(p.lng).toFixed(6) + ',' + Number(p.lat).toFixed(6) +
       '?overview=full&geometries=geojson';
@@ -959,7 +959,9 @@ async function focusPin(p) {
     if (data && data.code === 'Ok' && data.routes && data.routes[0] && data.routes[0].geometry) {
       const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
       const roadM = Math.round(data.routes[0].distance || p.distance_m || 0);
-      const walkMin = Math.max(1, Math.round(roadM / 75));
+      const walkMin = data.routes[0].duration
+        ? Math.max(1, Math.round(data.routes[0].duration / 60))
+        : Math.max(1, Math.round(roadM / 75));
       if (_map) {
         if (_routeLine) _map.removeLayer(_routeLine);
         _routeLine = L.polyline(coords, { color: '#D96B27', weight: 5, opacity: 0.92 }).addTo(_map);
