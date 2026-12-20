@@ -534,7 +534,6 @@ html, body { max-width: 100%; overflow-x: hidden; }
       <h2 style="font-family:var(--font-display);font-size:19px;font-weight:400;margin:0">오늘 점심 현황</h2>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
         <span style="font-size:12px;font-weight:700;color:var(--accent)" id="totalVoteBadge">총 0명 참여</span>
-        <button class="btn sm btn-share-yellow" type="button" onclick="shareNative()" style="min-height:28px;padding:0 10px;font-size:11px;border-radius:999px;">공유하기</button>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
@@ -1198,10 +1197,22 @@ async function toggleVote(pinId) {
       state.myVotes.delete(pinId);
       p.voters = (p.voters || []).filter(v => v !== nick);
       p.votes_today = Math.max(0, (p.votes_today || 0) - 1);
+      showToast('참여를 취소했어요');
     } else {
+      const hadOther = state.myVotes.size > 0;
+      // 1인 1식당 제한: 이전 선택한 식당 투표 자동 해제
+      for (const oldId of [...state.myVotes]) {
+        const oldPin = state.pins.find(x => Number(x.id) === Number(oldId));
+        if (oldPin) {
+          oldPin.voters = (oldPin.voters || []).filter(v => v !== nick);
+          oldPin.votes_today = Math.max(0, (oldPin.votes_today || 0) - 1);
+        }
+      }
+      state.myVotes.clear();
       state.myVotes.add(pinId);
       p.voters = [...(p.voters || []), nick];
       p.votes_today = (p.votes_today || 0) + 1;
+      showToast(hadOther ? '선택한 식당으로 바꿨어요 (1인 1식당)' : '나도 갈래! 반영했어요');
     }
     saveStandalone();
     renderLists();
