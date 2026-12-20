@@ -495,6 +495,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .glyph { width: 17px; height: 17px; flex-shrink: 0; }
 </style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  #leafletMap { width: 100%; height: 270px; border-radius: 14px; z-index: 1; background: #eee; }
+  .company-pin-dot { width: 16px; height: 16px; border-radius: 50%; background: #1d4ed8; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .rest-pin-dot { width: 16px; height: 16px; border-radius: 50%; background: #D96B27; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -515,12 +523,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   <!-- Big Real Map Centered on Company -->
   <section class="map-card">
     <div class="map-frame-wrap" style="height:260px">
-      <iframe
-        id="realMapFrame"
-        class="map-frame"
-        src="https://maps.google.com/maps?q=37.558337,126.920859&z=16&output=embed"
-        title="우리 회사 주변 지도"
-      ></iframe>
+      <div id="leafletMap"></div>
     </div>
     <div class="map-foot" style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <span id="mapFocusLabel" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">우리 회사 (동교로25길 31) · 두 손가락으로 이동</span>
@@ -874,28 +877,55 @@ function getNick() {
   return v || '동료';
 }
 
+
+let _map = null;
+let _companyMarker = null;
+let _restMarker = null;
+let _routeLine = null;
+let _routeReqId = 0;
+
+function initLeafletMap() {
+  if (_map || typeof L === 'undefined') return;
+  _map = L.map('leafletMap', { zoomControl: true, attributionControl: true }).setView([COMPANY.lat, COMPANY.lng], 16);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(_map);
+  const compIcon = L.divIcon({ className: '', html: '<div class="company-pin-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
+  _companyMarker = L.marker([COMPANY.lat, COMPANY.lng], { icon: compIcon }).addTo(_map).bindTooltip(COMPANY.name || '우리 회사', { direction: 'top', offset: [0, -8] });
+}
+
 function focusMap(lat, lng, zoom, label) {
-  const src = 'https://maps.google.com/maps?q=' + Number(lat).toFixed(6) + ',' + Number(lng).toFixed(6) + '&z=' + Math.round(zoom) + '&output=embed';
-  const frame = document.getElementById('realMapFrame');
-  if (frame && frame.getAttribute('src') !== src) frame.setAttribute('src', src);
-  document.getElementById('mapFocusLabel').textContent = label;
+  initLeafletMap();
+  if (_map) {
+    _map.setView([lat, lng], zoom || 16);
+    if (_companyMarker) _companyMarker.setLatLng([COMPANY.lat, COMPANY.lng]);
+  }
+  const lbl = document.getElementById('mapFocusLabel');
+  if (lbl) lbl.textContent = label;
 }
 
 function focusCompany() {
   state.selectedId = null;
+  _routeReqId++;
+  if (_restMarker && _map) { _map.removeLayer(_restMarker); _restMarker = null; }
+  if (_routeLine && _map) { _map.removeLayer(_routeLine); _routeLine = null; }
   const rbtn = document.getElementById('routeLinkBtn');
   if (rbtn) rbtn.style.display = 'none';
-  focusMap(COMPANY.lat, COMPANY.lng, 16, '우리 회사 (동교로25길 31) · 두 손가락으로 이동');
+  focusMap(COMPANY.lat, COMPANY.lng, 16, (COMPANY.name || '우리 회사') + ' · 한 손가락으로 이동');
+  initLeafletMap();
   renderLists();
 }
 
-function focusPin(p) {
+async function focusPin(p) {
   state.selectedId = p.id;
-  const distTxt = p.distance_m ? (' · ' + p.distance_m + 'm') : '';
-  focusMap(p.lat, p.lng, 17, displayName(p.name) + distTxt + ' · 두 손가락으로 이동');
+  initLeafletMap();
+  const distTxt = p.distance_m ? (' · 직선 ' + p.distance_m + 'm') : '';
+  const lbl = document.getElementById('mapFocusLabel');
+  if (lbl) lbl.textContent = '회사 → ' + displayName(p.name) + ' 경로 찾는 중…';
+
   const rbtn = document.getElementById('routeLinkBtn');
   if (rbtn) {
-    // 구글 지도는 한국 내 도보 경로 선을 제한하므로 네이버 지도 도보 길찾기 연결
     const sName = encodeURIComponent(COMPANY.name || '우리 회사');
     const dName = encodeURIComponent(p.name || '식당');
     rbtn.href = 'https://map.naver.com/p/directions/' +
@@ -903,8 +933,43 @@ function focusPin(p) {
       Number(p.lng).toFixed(6) + ',' + Number(p.lat).toFixed(6) + ',' + dName + ',,/-/walk';
     rbtn.style.display = 'inline-flex';
   }
+
+  if (_map) {
+    const restIcon = L.divIcon({ className: '', html: '<div class="rest-pin-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
+    if (_restMarker) _map.removeLayer(_restMarker);
+    _restMarker = L.marker([p.lat, p.lng], { icon: restIcon }).addTo(_map).bindTooltip(displayName(p.name), { direction: 'top', offset: [0, -8] });
+    if (_routeLine) { _map.removeLayer(_routeLine); _routeLine = null; }
+    // Straight dashed fallback immediately while fetching road geometry
+    _routeLine = L.polyline([[COMPANY.lat, COMPANY.lng], [p.lat, p.lng]], { color: '#D96B27', weight: 4, opacity: 0.55, dashArray: '6,8' }).addTo(_map);
+    _map.fitBounds(_routeLine.getBounds(), { padding: [36, 36], maxZoom: 18 });
+  }
+
   renderLists();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const myReq = ++_routeReqId;
+  try {
+    const url = 'https://router.project-osrm.org/route/v1/foot/' +
+      Number(COMPANY.lng).toFixed(6) + ',' + Number(COMPANY.lat).toFixed(6) + ';' +
+      Number(p.lng).toFixed(6) + ',' + Number(p.lat).toFixed(6) +
+      '?overview=full&geometries=geojson';
+    const res = await fetch(url);
+    const data = await res.json();
+    if (myReq !== _routeReqId) return;
+    if (data && data.code === 'Ok' && data.routes && data.routes[0] && data.routes[0].geometry) {
+      const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      const roadM = Math.round(data.routes[0].distance || p.distance_m || 0);
+      const walkMin = Math.max(1, Math.round(roadM / 75));
+      if (_map) {
+        if (_routeLine) _map.removeLayer(_routeLine);
+        _routeLine = L.polyline(coords, { color: '#D96B27', weight: 5, opacity: 0.92 }).addTo(_map);
+        _map.fitBounds(_routeLine.getBounds(), { padding: [38, 38], maxZoom: 18 });
+      }
+      if (lbl) lbl.textContent = '회사 → ' + displayName(p.name) + ' · 도보 약 ' + walkMin + '분 (' + roadM + 'm)';
+      return;
+    }
+  } catch (e) {}
+  if (lbl) lbl.textContent = '회사 → ' + displayName(p.name) + distTxt;
 }
 
 function setSort(mode) {
@@ -1358,6 +1423,7 @@ if (!sessionStorage.getItem('lunch_regulars_seeded_v7')) {
       .catch(() => {});
   }
 }
+initLeafletMap();
 setSort(state.sort);
 setCat(state.cat);
 refreshPins();
