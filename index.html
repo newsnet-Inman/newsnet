@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>우리 회사 점심 지도</title>
+<style>
+:root {
+  --bg: #F6F4EF;
+  --surface: #FFFFFF;
+  --surface-2: #EFECE5;
+  --text: #1B1917;
+  --text-sub: #655F57;
+  --border: #DFD8CC;
+  --accent: #E25236;
+  --accent-soft: #FDEAE5;
+  --naver: #03C75A;
+  --ok: #1E7A50;
+  --gold: #C88A04;
+  --gold-soft: #FEF4D1;
+  --radius: 16px;
+  --shadow: 0 2px 12px rgba(27, 25, 23, 0.06);
+  --font-display: 'Jua', 'Pretendard', sans-serif;
+  --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #13161A;
+    --surface: #1C2127;
+    --surface-2: #262D35;
+    --text: #F2EFEA;
+    --text-sub: #A4ADB8;
+    --border: #323B46;
+    --accent: #F06A4E;
+    --accent-soft: #3B231E;
+    --naver: #03C75A;
+    --ok: #4DC48B;
+    --gold: #F0BD43;
+    --gold-soft: #3B3118;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+body { padding-bottom: calc(36px + env(safe-area-inset-bottom)); }
+
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 14px 14px 24px;
+}
+
+/* Header */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.brand-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--naver);
+}
+
+/* Real Map Card */
+.map-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+
+.map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 8px;
+}
+
+.map-label {
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.map-frame-wrap {
+  width: 100%;
+  height: 240px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.map-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.map-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.naver-link-sm {
+  color: #029A45;
+  font-weight: 700;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .naver-link-sm { color: #36DC7F; }
+}
+
+/* Winner card */
+.winner-card {
+  background: linear-gradient(135deg, var(--gold-soft), var(--surface));
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  padding: 15px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+
+.winner-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  background: rgba(255,255,255,0.72);
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  .winner-kicker { background: rgba(0,0,0,0.3); }
+}
+
+.winner-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.winner-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 400;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.winner-badge {
+  background: var(--gold);
+  color: #fff;
+  border-radius: 12px;
+  padding: 6px 10px;
+  text-align: center;
+  min-width: 62px;
+  flex-shrink: 0;
+}
+
+.winner-badge strong { display: block; font-size: 19px; line-height: 1.1; }
+.winner-badge span { font-size: 10px; opacity: 0.92; }
+
+/* Controls */
+.controls-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chip-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.chip-scroll::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.chip.cat.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 2px 10px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 400;
+  margin: 0;
+}
+
+/* Restaurant Grid */
+.pin-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: hidden; }
+
+.pin-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 680px) {
+  .pin-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.pin-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 13px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.pin-row.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+.pin-row-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+}
+
+.pin-row-name {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.3;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pin-row-meta {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin: 3px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.tag {
+  background: var(--surface-2);
+  color: var(--text-sub);
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pin-row-note {
+  font-size: 13px;
+  color: var(--text);
+  margin: 0;
+}
+
+.pin-row-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.btn {
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn:active { transform: scale(0.97); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.btn.voted { background: var(--ok); border-color: var(--ok); color: #FFFFFF; }
+.btn.naver { background: var(--naver); border-color: var(--naver); color: #FFFFFF; }
+.btn.sm { min-height: 36px; padding: 0 10px; font-size: 12px; border-radius: 9px; }
+.btn-share-yellow { color: #C98A00; border-color: #E5B400; background: rgba(255, 208, 0, 0.12); }
+@media (prefers-color-scheme: dark) {
+  .btn-share-yellow { color: #FFD84D; border-color: #E5B400; background: rgba(255, 216, 77, 0.12); }
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12,10,8,0.56);
+  z-index: 60;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border-radius: 22px 22px 0 0;
+  padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 30px rgba(0,0,0,0.28);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+@media (min-width: 680px) {
+  .modal-backdrop { align-items: center; padding: 18px; }
+  .modal { border-radius: 22px; }
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.close-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.field { margin-bottom: 10px; }
+.field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-sub); margin-bottom: 4px; }
+.input, .select {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.form-row { display: flex; gap: 8px; }
+.form-row > * { flex: 1; min-width: 0; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(18px);
+  background: #1B1917;
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 90;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.glyph { width: 17px; height: 17px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top-bar">
+    <div style="min-width:0;flex:1">
+      <h1 class="brand-title">우리 회사 점심 지도</h1>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">
+        <p class="brand-sub" id="subDate" style="margin:0;">(주)신영비전 · 서울 마포구 동교로25길 31</p>
+        <button class="btn sm" type="button" onclick="openCompanyModal()" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;">회사 바꾸기</button>
+      </div>
+    </div>
+    <div class="live-pill">
+      <span class="live-dot"></span>
+      <span id="liveText">실시간</span>
+    </div>
+  </header>
+
+  <!-- Big Real Map Centered on Company -->
+  <section class="map-card">
+    <div class="map-frame-wrap" style="height:260px">
+      <iframe
+        id="realMapFrame"
+        class="map-frame"
+        src="https://maps.google.com/maps?q=37.558337,126.920859&z=16&output=embed"
+        title="우리 회사 주변 지도"
+      ></iframe>
+    </div>
+    <div class="map-foot" style="margin-top:6px">
+      <span id="mapFocusLabel">우리 회사 (동교로25길 31) · 두 손가락으로 이동</span>
+      <button class="btn sm" type="button" onclick="focusCompany()" style="min-height:30px;padding:0 9px;font-size:11px">중심으로</button>
+    </div>
+  </section>
+
+  <!-- Shared Live Voting Summary Board -->
+  <section class="winner-card" id="statusBoard" style="background:var(--surface);border:1px solid var(--border);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+      <h2 style="font-family:var(--font-display);font-size:19px;font-weight:400;margin:0">오늘 점심 현황</h2>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <span style="font-size:12px;font-weight:700;color:var(--accent)" id="totalVoteBadge">총 0명 참여</span>
+        <button class="btn sm btn-share-yellow" type="button" onclick="shareNative()" style="min-height:28px;padding:0 10px;font-size:11px;border-radius:999px;">공유하기</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
+      <label for="myNickInput" style="font-size:12px;color:var(--text-sub);white-space:nowrap;font-weight:700">내 이름</label>
+      <input
+        id="myNickInput"
+        class="input"
+        type="text"
+        maxlength="16"
+        placeholder="예: 병찬 (현황판에 표시돼요)"
+        style="min-height:36px;font-size:13px;padding:0 10px"
+        oninput="saveNick(this.value)"
+      >
+    </div>
+    <div id="voteSummaryList"></div>
+  </section>
+
+  <!-- Quick Search Bar -->
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+    <input
+      id="searchInput"
+      class="input"
+      type="search"
+      placeholder="식당 이름 · 메뉴 검색 (예: 짬뽕, 돈까스, 고기살롱)"
+      style="min-height:42px;font-size:14px;padding:0 12px;flex:1"
+      oninput="setSearch(this.value)"
+      onkeydown="if(event.key==='Enter') setSearch(this.value)"
+    >
+    <button class="btn primary sm" type="button" onclick="setSearch(document.getElementById('searchInput').value)" style="min-height:42px;padding:0 14px">검색</button>
+  </div>
+
+  <!-- Filters & Sort -->
+  <div class="controls-bar">
+    <div class="chip-scroll" id="sortRow">
+      <button class="chip active" data-sort="distance" onclick="setSort('distance')">거리순</button>
+      <button class="chip" data-sort="votes" onclick="setSort('votes')">선호순 (나도 갈래)</button>
+      <button class="chip" data-sort="rating" onclick="setSort('rating')">평점순</button>
+      <button class="chip" data-sort="price" onclick="setSort('price')">가격순</button>
+    </div>
+    <div class="chip-scroll" id="catRow">
+      <button class="chip cat active" data-cat="all" onclick="setCat('all')">전체</button>
+      <button class="chip cat" data-cat="한식" onclick="setCat('한식')">한식</button>
+      <button class="chip cat" data-cat="중식" onclick="setCat('중식')">중식</button>
+      <button class="chip cat" data-cat="일식" onclick="setCat('일식')">일식</button>
+      <button class="chip cat" data-cat="양식" onclick="setCat('양식')">양식</button>
+      <button class="chip cat" data-cat="기타" onclick="setCat('기타')">기타</button>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2 class="section-title" id="listTitle">주변 식당</h2>
+    <button class="btn primary sm" type="button" onclick="openAddModal()">+ 식당 추가</button>
+  </div>
+
+  <div class="pin-list" id="pinList"></div>
+</div>
+
+<!-- Add Restaurant Modal -->
+<div class="modal-backdrop" id="addModal" onclick="if(event.target===this) closeAddModal()">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 class="modal-title">새 점심집 추천하기</h2>
+      <button class="close-btn" type="button" onclick="closeAddModal()" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field">
+      <label for="fName">가게 이름</label>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input class="input" id="fName" type="text" maxlength="30" placeholder="예: 연남 칼국수" style="flex:1" oninput="updateModalNaverLink(this.value)">
+        <a id="modalNaverBtn" class="btn naver sm" href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EB%A7%88%ED%8F%AC%EA%B5%AC%20%EB%8F%99%EA%B5%90%EB%A1%9C25%EA%B8%B8%2031" target="_blank" rel="noopener" style="min-height:44px;padding:0 11px">네이버 검색 ↗</a>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="fCat">분류</label>
+        <select class="select" id="fCat">
+          <option value="한식">한식</option>
+          <option value="중식">중식</option>
+          <option value="일식">일식</option>
+          <option value="양식">양식</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fPrice">가격대</label>
+        <select class="select" id="fPrice">
+          <option value="1">₩ 저렴</option>
+          <option value="2" selected>₩₩ 보통</option>
+          <option value="3">₩₩₩ 높음</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="fRating">별점</label>
+        <select class="select" id="fRating">
+          <option value="5">5.0점</option>
+          <option value="4.5">4.5점</option>
+          <option value="4">4.0점</option>
+          <option value="3.5">3.5점</option>
+          <option value="3">3.0점</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fAuthor">추천한 사람</label>
+        <input class="input" id="fAuthor" type="text" maxlength="20" placeholder="예: 병찬">
+      </div>
+    </div>
+    <div class="field">
+      <label for="fNote">한마디</label>
+      <input class="input" id="fNote" type="text" maxlength="80" placeholder="예: 점심 특선 괜찮고 회전 빨라요">
+    </div>
+    <p style="font-size:12px;color:var(--text-sub);margin:0 0 10px;">가게 이름만 넣고 저장한 뒤, 아래 <b>자동 채우기 요청</b>을 누르시면 니코가 실제 주소·대표메뉴·영업시간·별점을 바로 채워 드려요!</p>
+    <button class="btn primary" style="width:100%" type="button" id="submitBtn" onclick="submitPin()">목록에 먼저 추가하기</button>
+    <a class="btn sm" href="prompt:우리 회사 점심 지도에 방금 추가한 식당 실제 주소·대표메뉴·영업시간·별점·네이버 링크 자동으로 채워 줘." style="width:100%;margin-top:8px;min-height:40px;background:var(--surface-2);border-color:var(--accent);color:var(--accent);">니코에게 자동 검색 · 채우기 요청</a>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="companyModal" onclick="if(event.target===this) closeCompanyModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="modal-title">회사 · 지역 바꾸기</h3>
+      <button class="btn sm" type="button" onclick="closeCompanyModal()">닫기</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-sub);margin:0 0 10px;">다른 회사에서도 이름·주소를 바꿔 쓸 수 있어요. 저장 후 아래 버튼으로 주변 실제 식당 채우기를 요청하시면 바로 바꿔 드려요.</p>
+    <div class="field">
+      <label for="cName">회사 이름</label>
+      <input class="input" id="cName" type="text" maxlength="40" placeholder="예: (주)신영비전">
+    </div>
+    <div class="field">
+      <label for="cAddr">회사 주소</label>
+      <input class="input" id="cAddr" type="text" maxlength="120" placeholder="예: 서울 강남구 테헤란로 152">
+    </div>
+    <button class="btn primary" style="width:100%" type="button" id="saveCompanyBtn" onclick="saveCompany()">회사 정보 저장하기</button>
+    <a class="btn sm" href="prompt:우리 회사 점심 지도에 방금 바꾼 회사 주소 기준으로 반경 1km 실제 식당 목록을 새로 채워 줘." style="width:100%;margin-top:8px;min-height:40px;background:var(--surface-2);border-color:var(--accent);color:var(--accent);">이 주소 주변 실제 식당 자동 채우기 요청</a>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="shareModal" onclick="if(event.target===this) closeShareModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="modal-title">공유하기</h3>
+      <button class="btn sm" type="button" onclick="closeShareModal()">닫기</button>
+    </div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-around;gap:12px;padding:12px 4px 6px;">
+      <button type="button" onclick="showShareTip('pickle')" style="border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;min-width:64px;color:var(--text);">
+        <span style="width:56px;height:56px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:26px;">🥒</span>
+        <span style="font-size:12px;font-weight:700;">피클</span>
+      </button>
+      <button type="button" onclick="showShareTip('kakao')" style="border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;min-width:64px;color:var(--text);">
+        <span style="width:56px;height:56px;border-radius:16px;background:#FEE500;display:inline-flex;align-items:center;justify-content:center;font-size:26px;">💬</span>
+        <span style="font-size:12px;font-weight:700;">카톡</span>
+      </button>
+      <button type="button" onclick="showShareTip('link')" style="border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;min-width:64px;color:var(--text);">
+        <span style="width:56px;height:56px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:24px;">🔗</span>
+        <span style="font-size:12px;font-weight:700;">링크</span>
+      </button>
+    </div>
+    <p id="shareTipText" style="font-size:12px;color:var(--text-sub);margin:10px 0 0;line-height:1.45;text-align:center;display:none;"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const COMPANY = { name: '(주)신영비전', address: '서울 마포구 동교로25길 31', lat: 37.558337, lng: 126.920859 };
+const COMPANY_NAVER = 'https://map.naver.com/p/search/' + encodeURIComponent(COMPANY.address);
+
+function renderCompanyUI() {
+  const sub = document.getElementById('subDate');
+  if (sub) sub.textContent = COMPANY.name + ' · ' + COMPANY.address;
+  const lbl = document.getElementById('mapFocusLabel');
+  if (lbl && !state.selectedId) lbl.textContent = COMPANY.name + ' · 두 손가락으로 이동';
+}
+
+
+async function shareNative() {
+  const shareUrl = window.location.href;
+  const shareTitle = (COMPANY.name || '우리 회사') + ' 점심 지도';
+  const votedPins = [...state.pins].filter(p => (p.votes_today || 0) > 0).sort((a, b) => (b.votes_today || 0) - (a.votes_today || 0));
+  const summaryLines = [shareTitle + ' (반경 1km 실제 식당 ' + state.pins.length + '곳)'];
+  if (votedPins.length > 0) {
+    summaryLines.push('');
+    votedPins.forEach((p, idx) => {
+      const dist = p.distance_m ? ' · ' + p.distance_m + 'm' : '';
+      const who = (Array.isArray(p.voters) && p.voters.length) ? ' (' + p.voters.join(', ') + ')' : '';
+      summaryLines.push((idx + 1) + '. ' + displayName(p.name) + dist + ' — ' + p.votes_today + '명' + who);
+    });
+  }
+  const shareText = summaryLines.join('
+');
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  openShareModal();
+}
+
+function openShareModal() {
+  const tip = document.getElementById('shareTipText');
+  if (tip) { tip.style.display = 'none'; tip.textContent = ''; }
+  document.getElementById('shareModal').classList.add('open');
+}
+
+function closeShareModal() {
+  document.getElementById('shareModal').classList.remove('open');
+}
+
+function showShareTip(kind) {
+  const tip = document.getElementById('shareTipText');
+  if (!tip) return;
+  tip.style.display = 'block';
+  if (kind === 'pickle') {
+    tip.textContent = '오른쪽 위 ⋯ → 공유 → 초대 (함께 투표·체크)';
+  } else if (kind === 'kakao') {
+    tip.textContent = '크롬에서는 공유하기 버튼 누르면 기본 공유 창이 바로 열려요!';
+  } else {
+    tip.textContent = '오른쪽 위 ⋯ → 공유 → 보기 전용 링크 복사';
+  }
+}
+
+function openCompanyModal() {
+  document.getElementById('cName').value = COMPANY.name || '';
+  document.getElementById('cAddr').value = COMPANY.address || '';
+  document.getElementById('companyModal').classList.add('open');
+}
+
+function closeCompanyModal() {
+  document.getElementById('companyModal').classList.remove('open');
+}
+
+async function saveCompany() {
+  if (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:') {
+    const name = (document.getElementById('cName').value || '').trim();
+    const address = (document.getElementById('cAddr').value || '').trim();
+    if (!name || !address) { showToast('회사 이름과 주소를 모두 입력해 주세요.'); return; }
+    COMPANY.name = name;
+    COMPANY.address = address;
+    renderCompanyUI();
+    closeCompanyModal();
+    saveStandalone();
+    showToast('회사 정보를 저장했어요!');
+    return;
+  }
+  const name = (document.getElementById('cName').value || '').trim();
+  const address = (document.getElementById('cAddr').value || '').trim();
+  if (!name || !address) {
+    showToast('회사 이름과 주소를 모두 입력해 주세요.');
+    return;
+  }
+  const btn = document.getElementById('saveCompanyBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch('api/company', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, address }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || '저장 실패');
+    Object.assign(COMPANY, d.company);
+    renderCompanyUI();
+    closeCompanyModal();
+    showToast('회사 정보를 바꿨어요! 아래 버튼으로 주변 식당을 요청해 보세요.');
+  } catch (e) {
+    showToast(e.message || '저장에 실패했어요.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+
+// Standalone Chrome web mode: persist votes, favorites, custom pins & company in localStorage
+const STANDALONE_KEY = 'syvision_lunch_web_v1';
+function loadStandalone() {
+  try {
+    const raw = localStorage.getItem(STANDALONE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+function saveStandalone() {
+  try {
+    localStorage.setItem(STANDALONE_KEY, JSON.stringify({
+      pins: state.pins,
+      myVotes: [...state.myVotes],
+      myFavs: [...state.myFavs],
+      company: COMPANY,
+    }));
+  } catch (e) {}
+}
+
+const DEFAULT_PINS = [{"id": 24, "name": "연남물갈비 홍대본점", "note": "물갈비·볶음밥 · 11:30~23:00", "rating": 4.3, "rating_count": 161, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.558468, "lng": 126.920701, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로25길 37", "distance_m": 20, "maps_url": "https://maps.google.com/?cid=11816010549301532007&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%97%B0%EB%82%A8%EB%AC%BC%EA%B0%88%EB%B9%84%20%ED%99%8D%EB%8C%80%EB%B3%B8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 1, "name": "오우 연남점", "note": "순살 찜닭·육전 반상 · 평일 11:30~15:00 점심", "rating": 4.3, "rating_count": 307, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.558268, "lng": 126.920132, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 월드컵북로6길 26 1층", "distance_m": 65, "maps_url": "https://maps.google.com/?cid=9881592660908500271&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%98%A4%EC%9A%B0%20%EC%97%B0%EB%82%A8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 54, "name": "명동왕돈까스", "note": "왕돈까스·정식 · 10:00~22:30", "rating": 4.2, "rating_count": 180, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.557678, "lng": 126.921512, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로25길 15", "distance_m": 93, "maps_url": "https://maps.google.com/?cid=12053653951332817581&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%AA%85%EB%8F%99%EC%99%95%EB%8F%88%EA%B9%8C%EC%8A%A4%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 25, "name": "코리아식당 홍대점", "note": "백반·찌개 · 24시간 영업", "rating": 3.9, "rating_count": 115, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.558611, "lng": 126.921988, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 월드컵북로4길 57", "distance_m": 104, "maps_url": "https://maps.google.com/?cid=2405495406742006042&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%BD%94%EB%A6%AC%EC%95%84%EC%8B%9D%EB%8B%B9%20%ED%99%8D%EB%8C%80%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 2, "name": "도온정 홍대직영점", "note": "스지곰탕·육회비빔밥 · 11:00~21:00 (일 휴무)", "rating": 5.0, "rating_count": 23, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.557434, "lng": 126.921414, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 183-12 1층", "distance_m": 112, "maps_url": "https://maps.google.com/?cid=14776507356171728900&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://naver.me/FINV4P24", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 3, "name": "명호야 식탁", "note": "연어사시미 정식·카레 · 평일 11:30~15:00", "rating": 4.8, "rating_count": 363, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.558673, "lng": 126.922183, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교동 204-34", "distance_m": 123, "maps_url": "https://maps.google.com/?cid=5420540130786440666&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%AA%85%ED%98%B8%EC%95%BC%20%EC%8B%9D%ED%83%81%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 61, "name": "고기살롱", "note": "소양념왕갈비·생목살·돼지양념구이 정식 · 평일 11:30~23:00 (일 휴무)", "rating": 4.7, "rating_count": 145, "price_tier": 2, "category": "한식", "author": "추천", "lat": 37.559303, "lng": 126.921556, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 월드컵북로6길 60 1층", "distance_m": 124, "maps_url": "https://maps.google.com/?cid=1016605394249384736&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EA%B3%A0%EA%B8%B0%EC%82%B4%EB%A1%B1%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 4, "name": "연남토마 연남본점", "note": "명란바질파스타·야끼니꾸동 · 11:30~21:30", "rating": 4.3, "rating_count": 279, "price_tier": 3, "category": "양식", "author": "추천", "lat": 37.559505, "lng": 126.921463, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 월드컵북로6길 61", "distance_m": 140, "maps_url": "https://maps.google.com/?cid=11725181911707645583&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%97%B0%EB%82%A8%ED%86%A0%EB%A7%88%20%EC%97%B0%EB%82%A8%EB%B3%B8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 49, "name": "포머이 쌀국수 연남본점", "note": "쌀국수·분짜 · 11:00~21:00", "rating": 4.9, "rating_count": 118, "price_tier": 2, "category": "기타", "author": "추천", "lat": 37.557814, "lng": 126.922598, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 195 2층", "distance_m": 164, "maps_url": "https://maps.google.com/?cid=12605308281102002467&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%ED%8F%AC%EB%A8%B8%EC%9D%B4%20%EC%8C%80%EA%B5%AD%EC%88%98%20%EC%97%B0%EB%82%A8%EB%B3%B8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 5, "name": "우아하게", "note": "함바그 오코노미야끼·야끼소바 · 11:30~22:00 (수 휴무)", "rating": 4.7, "rating_count": 261, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.55705, "lng": 126.921805, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 185 1층", "distance_m": 166, "maps_url": "https://maps.google.com/?cid=3765295787965493581&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9A%B0%EC%95%84%ED%95%98%EA%B2%8C%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 38, "name": "올바른스시 홍대역 직영점", "note": "초밥·점심특선 · 11:00~22:30", "rating": 4.5, "rating_count": 411, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.558084, "lng": 126.922893, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 199-1 1층", "distance_m": 181, "maps_url": "https://maps.google.com/?cid=1014946213345997889&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%98%AC%EB%B0%94%EB%A5%B8%EC%8A%A4%EC%8B%9C%20%ED%99%8D%EB%8C%80%EC%97%AD%20%EC%A7%81%EC%98%81%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 57, "name": "보승회관 연남직영점", "note": "순대국·수육국밥 · 24시간 영업", "rating": 4.3, "rating_count": 118, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.557183, "lng": 126.922629, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 192", "distance_m": 202, "maps_url": "https://maps.google.com/?cid=10764397342231721804&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%B3%B4%EC%8A%B9%ED%9A%8C%EA%B4%80%20%EC%97%B0%EB%82%A8%EC%A7%81%EC%98%81%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 58, "name": "이대조뼈다귀", "note": "뼈다귀해장국·감자탕 · 10:30~22:30", "rating": 3.9, "rating_count": 1190, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.557486, "lng": 126.922963, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 196", "distance_m": 208, "maps_url": "https://maps.google.com/?cid=1200183691565210458&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9D%B4%EB%8C%80%EC%A1%B0%EB%BC%88%EB%8B%A4%EA%B7%80%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 23, "name": "장강", "note": "삼선짬뽕·쟁반짜장 · 평일 10:30~21:00 (일 휴무)", "rating": 4.5, "rating_count": 0, "price_tier": 1, "category": "중식", "author": "추천", "lat": 37.55893, "lng": 126.918196, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 월드컵북로8길 7 1층", "distance_m": 244, "maps_url": "https://maps.google.com/?q=37.558930,126.918196", "naver_url": "https://map.naver.com/p/search/%EC%9E%A5%EA%B0%95%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 34, "name": "마포구연남돈", "note": "숙성 돼지고기 · 12:00~22:00", "rating": 4.8, "rating_count": 8, "price_tier": 2, "category": "한식", "author": "추천", "lat": 37.559591, "lng": 126.923388, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 228-35", "distance_m": 263, "maps_url": "https://maps.google.com/?cid=34920098236398383&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%A7%88%ED%8F%AC%EA%B5%AC%EC%97%B0%EB%82%A8%EB%8F%88%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 37, "name": "우동가조쿠", "note": "수타 우동 · 11:00~21:00", "rating": 4.5, "rating_count": 164, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.558326, "lng": 126.924089, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 양화로19길 18 1층", "distance_m": 285, "maps_url": "https://maps.google.com/?cid=708899225568417006&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9A%B0%EB%8F%99%EA%B0%80%EC%A1%B0%EC%BF%A0%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 32, "name": "돼지명가 홍대", "note": "돼지고기·점심 · 12:00~02:00", "rating": 4.7, "rating_count": 248, "price_tier": 2, "category": "한식", "author": "추천", "lat": 37.559736, "lng": 126.92359, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 221", "distance_m": 287, "maps_url": "https://maps.google.com/?cid=2072292983982695588&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%8F%BC%EC%A7%80%EB%AA%85%EA%B0%80%20%ED%99%8D%EB%8C%80%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 19, "name": "동보성 정통 옛날 손 짜장", "note": "유니짜장·간짜장 · 11:00~21:30", "rating": 4.1, "rating_count": 483, "price_tier": 1, "category": "중식", "author": "추천", "lat": 37.558234, "lng": 126.924147, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 양화로19길 16", "distance_m": 290, "maps_url": "https://maps.google.com/?cid=1027421821257988932&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%8F%99%EB%B3%B4%EC%84%B1%20%EC%A0%95%ED%86%B5%20%EC%98%9B%EB%82%A0%20%EC%86%90%20%EC%A7%9C%EC%9E%A5%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 20, "name": "중화복춘", "note": "목화솜 크림새우·초마짬뽕 · 11:30~22:00", "rating": 4.2, "rating_count": 685, "price_tier": 3, "category": "중식", "author": "추천", "lat": 37.559527, "lng": 126.924276, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 220-7", "distance_m": 329, "maps_url": "https://maps.google.com/?cid=3426765651027405688&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%A4%91%ED%99%94%EB%B3%B5%EC%B6%98%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 30, "name": "국일순대국", "note": "순대국·수육 · 평일 11:00~21:00", "rating": 4.3, "rating_count": 80, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.557041, "lng": 126.917482, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 서교동 449-43", "distance_m": 331, "maps_url": "https://maps.google.com/?cid=2146929792581618818&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EA%B5%AD%EC%9D%BC%EC%88%9C%EB%8C%80%EA%B5%AD%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 7, "name": "연하동 연남점", "note": "비후카츠·꼬꼬동 · 매일 11:30~21:30", "rating": 4.8, "rating_count": 990, "price_tier": 2, "category": "일식", "author": "추천", "lat": 37.560514, "lng": 126.92356, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남로 6", "distance_m": 340, "maps_url": "https://maps.google.com/?cid=12895600122991149914&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%97%B0%ED%95%98%EB%8F%99%20%EC%97%B0%EB%82%A8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 21, "name": "가원 연남점", "note": "간짜장·칠리가지튀김 · 평일 11:00~21:30", "rating": 4.9, "rating_count": 152, "price_tier": 1, "category": "중식", "author": "추천", "lat": 37.560418, "lng": 126.923793, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 227-1 1·2층", "distance_m": 347, "maps_url": "https://maps.google.com/?cid=7722616132011698034&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EA%B0%80%EC%9B%90%20%EC%97%B0%EB%82%A8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 6, "name": "이이요이 연남", "note": "숙성 돈카츠·카레 · 화~토 11:30~20:00 (월 휴무)", "rating": 5.0, "rating_count": 12, "price_tier": 2, "category": "일식", "author": "추천", "lat": 37.560814, "lng": 126.923285, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남로 12 1층", "distance_m": 349, "maps_url": "https://maps.google.com/?cid=4572423840556424436&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://naver.me/5tJUUCy9", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 39, "name": "스시지현", "note": "초밥·사시미 · 11:30~21:30 (화 휴무)", "rating": 4.6, "rating_count": 206, "price_tier": 2, "category": "일식", "author": "추천", "lat": 37.560621, "lng": 126.923571, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 373-13", "distance_m": 349, "maps_url": "https://maps.google.com/?cid=7498925147002772031&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%8A%A4%EC%8B%9C%EC%A7%80%ED%98%84%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 27, "name": "연남칼국수", "note": "칼국수·만두 · 11:30~21:30", "rating": 4.8, "rating_count": 34, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.561473, "lng": 126.922577, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 566-56", "distance_m": 380, "maps_url": "https://maps.google.com/?cid=16645236013824982149&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%97%B0%EB%82%A8%EC%B9%BC%EA%B5%AD%EC%88%98%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 46, "name": "Sweet Sour Salt", "note": "브런치·샐러드 · 화~금 09:00~17:00", "rating": 4.7, "rating_count": 46, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.561789, "lng": 126.920976, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남로5길 19", "distance_m": 384, "maps_url": "https://maps.google.com/?cid=17059359410296610588&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/Sweet%20Sour%20Salt%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 48, "name": "카페 뚜또 페르 뚜띠", "note": "파니니·브런치 · 08:00~18:00", "rating": 4.5, "rating_count": 54, "price_tier": 1, "category": "양식", "author": "추천", "lat": 37.55562, "lng": 126.91811, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 149-16", "distance_m": 387, "maps_url": "https://maps.google.com/?cid=9924139979017208855&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%B9%B4%ED%8E%98%20%EB%9A%9C%EB%98%90%20%ED%8E%98%EB%A5%B4%20%EB%9A%9C%EB%9D%A0%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 55, "name": "대청마루", "note": "백반·찌개 · 10:00~22:00", "rating": 3.9, "rating_count": 410, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.555507, "lng": 126.918309, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 147", "distance_m": 387, "maps_url": "https://maps.google.com/?cid=16705710700425905253&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%8C%80%EC%B2%AD%EB%A7%88%EB%A3%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 8, "name": "감나무집기사식당", "note": "돼지불고기·두부찌개 · 24시간 영업", "rating": 3.7, "rating_count": 2596, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.561762, "lng": 126.9221, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남로 23", "distance_m": 396, "maps_url": "https://maps.google.com/?cid=11688693675806927201&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EA%B0%90%EB%82%98%EB%AC%B4%EC%A7%91%EA%B8%B0%EC%82%AC%EC%8B%9D%EB%8B%B9%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 56, "name": "원조감자탕 일미집 홍대점", "note": "감자탕·뼈해장국 · 10:30~22:00", "rating": 5.0, "rating_count": 143, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.555594, "lng": 126.917992, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로19길 4 1층", "distance_m": 396, "maps_url": "https://maps.google.com/?cid=3681082965853619709&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9B%90%EC%A1%B0%EA%B0%90%EC%9E%90%ED%83%95%20%EC%9D%BC%EB%AF%B8%EC%A7%91%20%ED%99%8D%EB%8C%80%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 9, "name": "오이지 연남", "note": "명란치즈 순두부·차돌 들기름국수 · 11:30~22:00", "rating": 4.9, "rating_count": 169, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.559627, "lng": 126.925617, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연희로1길 15 지층", "distance_m": 443, "maps_url": "https://maps.google.com/?cid=14632569730651180541&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://naver.me/FY3b1ys0", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 26, "name": "밥장인 돼지찌개 홍대점", "note": "돼지찌개·불고기 · 10:00~22:00", "rating": 4.9, "rating_count": 313, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.556681, "lng": 126.925443, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 양화로18안길 16", "distance_m": 444, "maps_url": "https://maps.google.com/?cid=828542235839239355&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%B0%A5%EC%9E%A5%EC%9D%B8%20%EB%8F%BC%EC%A7%80%EC%B0%8C%EA%B0%9C%20%ED%99%8D%EB%8C%80%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 42, "name": "일체마부시", "note": "히츠마부시·장어덮밥 · 11:30~22:00", "rating": 4.9, "rating_count": 87, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.560578, "lng": 126.925339, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로32길 19", "distance_m": 467, "maps_url": "https://maps.google.com/?cid=13575071195141648330&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9D%BC%EC%B2%B4%EB%A7%88%EB%B6%80%EC%8B%9C%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 44, "name": "덤버거 본점", "note": "수제 버거 · 10:00~02:00", "rating": 4.9, "rating_count": 125, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.561758, "lng": 126.924493, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 228-59 2층", "distance_m": 497, "maps_url": "https://maps.google.com/?cid=17389328546910468292&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%8D%A4%EB%B2%84%EA%B1%B0%20%EB%B3%B8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 10, "name": "아뜨뜨", "note": "동파육 솥밥·꼬막 솥밥 · 매일 11:30~15:00 점심", "rating": 4.3, "rating_count": 87, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.560931, "lng": 126.92558, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로38길 42-5", "distance_m": 506, "maps_url": "https://maps.google.com/?cid=8588740760383155139&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%95%84%EB%9C%A8%EB%9C%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 11, "name": "카츠몬스터 연남본점", "note": "로스카츠·치즈카츠 · 평일 10:30~23:00", "rating": 4.9, "rating_count": 808, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.561017, "lng": 126.925493, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로38길 42-6 1층", "distance_m": 506, "maps_url": "https://maps.google.com/?cid=5023421088526276086&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://m.place.naver.com/restaurant/1636096003", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 12, "name": "서양면옥 연남점", "note": "재훈이자냐·버터 파스타 · 평일 12:00~21:30", "rating": 4.9, "rating_count": 1525, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.560908, "lng": 126.925729, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연희로1길 43", "distance_m": 516, "maps_url": "https://maps.google.com/?cid=9484934182109664094&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%84%9C%EC%96%91%EB%A9%B4%EC%98%A5%20%EC%97%B0%EB%82%A8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 41, "name": "잇스시", "note": "초밥·회덮밥 · 11:30~22:00 (월 휴무)", "rating": 4.9, "rating_count": 248, "price_tier": 2, "category": "일식", "author": "추천", "lat": 37.553684, "lng": 126.921444, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 홍익로5안길 24", "distance_m": 520, "maps_url": "https://maps.google.com/?cid=5136625551496356603&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9E%87%EC%8A%A4%EC%8B%9C%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 36, "name": "연가정", "note": "가정식·덮밥 · 평일 11:00~14:30", "rating": 4.8, "rating_count": 10, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.554276, "lng": 126.917902, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 서교동 464-28 1층", "distance_m": 521, "maps_url": "https://maps.google.com/?cid=3306846033106421920&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%97%B0%EA%B0%80%EC%A0%95%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 22, "name": "서담헌", "note": "삼짜면·목화솜탕수육 · 11:00~21:15", "rating": 4.9, "rating_count": 373, "price_tier": 1, "category": "중식", "author": "추천", "lat": 37.560682, "lng": 126.926019, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연희로1길 40-3", "distance_m": 524, "maps_url": "https://maps.google.com/?cid=16116636080783924393&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%84%9C%EB%8B%B4%ED%97%8C%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 28, "name": "소풍김밥", "note": "김밥·분식 · 09:00~19:30 (일 휴무)", "rating": 4.2, "rating_count": 43, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.562341, "lng": 126.92417, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 251 1층", "distance_m": 532, "maps_url": "https://maps.google.com/?cid=7159455814972006672&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%86%8C%ED%92%8D%EA%B9%80%EB%B0%A5%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 51, "name": "리틀파파포 연남점", "note": "베트남 쌀국수 · 11:30~21:00", "rating": 4.4, "rating_count": 103, "price_tier": 2, "category": "기타", "author": "추천", "lat": 37.562112, "lng": 126.924667, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로38안길 5", "distance_m": 537, "maps_url": "https://maps.google.com/?cid=8539836574064200327&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%A6%AC%ED%8B%80%ED%8C%8C%ED%8C%8C%ED%8F%AC%20%EC%97%B0%EB%82%A8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 15, "name": "양식구옥", "note": "부채살 크림파스타·고르곤졸라피자 · 11:30~22:00", "rating": 4.9, "rating_count": 184, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.561729, "lng": 126.925566, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 390-25 2층", "distance_m": 561, "maps_url": "https://maps.google.com/?cid=15174372855967600169&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%96%91%EC%8B%9D%EA%B5%AC%EC%98%A5%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 43, "name": "플롭 연남", "note": "수제 피자·파스타 · 12:00~22:00", "rating": 4.9, "rating_count": 646, "price_tier": 1, "category": "양식", "author": "추천", "lat": 37.561891, "lng": 126.925607, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 390-23", "distance_m": 576, "maps_url": "https://maps.google.com/?cid=11946687999740845492&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%ED%94%8C%EB%A1%AD%20%EC%97%B0%EB%82%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 40, "name": "유익상스시", "note": "초밥·점심세트 · 11:30~21:00 (월 휴무)", "rating": 4.8, "rating_count": 374, "price_tier": 2, "category": "일식", "author": "추천", "lat": 37.55404, "lng": 126.924546, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 와우산로23길 18-7", "distance_m": 578, "maps_url": "https://maps.google.com/?cid=15796271518724002814&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9C%A0%EC%9D%B5%EC%83%81%EC%8A%A4%EC%8B%9C%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 13, "name": "종로돈부리 연남", "note": "사케동·덮밥 · 평일 11:30~16:00 점심", "rating": 5.0, "rating_count": 614, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.562596, "lng": 126.925395, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 387-18 B1", "distance_m": 620, "maps_url": "https://maps.google.com/?cid=6161856132579761259&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%A2%85%EB%A1%9C%EB%8F%88%EB%B6%80%EB%A6%AC%20%EC%97%B0%EB%82%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 52, "name": "태국수", "note": "태국 국수·볶음밥 · 11:00~21:00", "rating": 4.4, "rating_count": 119, "price_tier": 2, "category": "기타", "author": "추천", "lat": 37.561427, "lng": 126.926714, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연희로 29", "distance_m": 620, "maps_url": "https://maps.google.com/?cid=12721770900635491433&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%ED%83%9C%EA%B5%AD%EC%88%98%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 35, "name": "뼈고집", "note": "감자탕·해장국 · 15:00~22:00", "rating": 5.0, "rating_count": 4, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.562606, "lng": 126.925438, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로46길 9", "distance_m": 623, "maps_url": "https://maps.google.com/?cid=3120717219351325491&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%BC%88%EA%B3%A0%EC%A7%91%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 45, "name": "오뗄드꾸뜨", "note": "브런치·샌드위치 · 11:00~20:00", "rating": 4.7, "rating_count": 467, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.562731, "lng": 126.925363, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로46길 7 101호", "distance_m": 630, "maps_url": "https://maps.google.com/?cid=10435878140695985078&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%98%A4%EB%97%84%EB%93%9C%EA%BE%B8%EB%9C%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 16, "name": "카츠와", "note": "모듬정식·특로스카츠 · 매일 11:30~15:00 점심", "rating": 4.9, "rating_count": 125, "price_tier": 1, "category": "일식", "author": "추천", "lat": 37.555254, "lng": 126.926995, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 서교동 333-10", "distance_m": 640, "maps_url": "https://maps.google.com/?cid=5484375063328768034&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%B9%B4%EC%B8%A0%EC%99%80%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 53, "name": "진청유점", "note": "아시안 국수·식사 · 11:30~22:00", "rating": 4.9, "rating_count": 233, "price_tier": 1, "category": "기타", "author": "추천", "lat": 37.562265, "lng": 126.926274, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로46길 27 1층", "distance_m": 647, "maps_url": "https://maps.google.com/?cid=4429391993204408959&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%A7%84%EC%B2%AD%EC%9C%A0%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 14, "name": "청백", "note": "돼지곰탕·청냉면 · 11:30~21:00 (수 휴무)", "rating": 4.8, "rating_count": 18, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.563012, "lng": 126.925646, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 387-4 1층", "distance_m": 670, "maps_url": "https://maps.google.com/?cid=9309508717098747913&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%B2%AD%EB%B0%B1%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 33, "name": "팔계집 연남", "note": "고기구이·식사 · 11:00~24:00", "rating": 4.9, "rating_count": 99, "price_tier": 2, "category": "한식", "author": "추천", "lat": 37.562618, "lng": 126.926265, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 227-34 1층", "distance_m": 674, "maps_url": "https://maps.google.com/?cid=17744424895898062596&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%ED%8C%94%EA%B3%84%EC%A7%91%20%EC%97%B0%EB%82%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 50, "name": "소이연남", "note": "태국 소고기 쌀국수 · 11:00~21:00", "rating": 4.1, "rating_count": 1522, "price_tier": 2, "category": "기타", "author": "추천", "lat": 37.563486, "lng": 126.925351, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 동교로 267", "distance_m": 696, "maps_url": "https://maps.google.com/?cid=13395599897033684883&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%86%8C%EC%9D%B4%EC%97%B0%EB%82%A8%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 59, "name": "면식당 홍익대점", "note": "돈코츠라멘·마제소바 · 매일 10:30~21:00", "rating": 4.9, "rating_count": 243, "price_tier": 2, "category": "일식", "author": "추천", "lat": 37.552984, "lng": 126.924985, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 와우산로 104", "distance_m": 698, "maps_url": "https://maps.google.com/?cid=8429301704988544359&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://m.place.naver.com/restaurant/1818105757/home?entry=plt", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 29, "name": "탐스칼국수", "note": "칼국수·수제비 · 11:00~23:00", "rating": 4.3, "rating_count": 263, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.556834, "lng": 126.928563, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 와우산로37길 46", "distance_m": 699, "maps_url": "https://maps.google.com/?cid=13801099996318061921&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%ED%83%90%EC%8A%A4%EC%B9%BC%EA%B5%AD%EC%88%98%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 17, "name": "송경솥밥 연남점", "note": "트러플차돌버섯 솥밥 · 매일 11:00~21:00", "rating": 5.0, "rating_count": 6, "price_tier": 2, "category": "한식", "author": "추천", "lat": 37.56498, "lng": 126.92246, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 성미산로29길 20 2층", "distance_m": 752, "maps_url": "https://maps.google.com/?cid=6226098373883945822&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%86%A1%EA%B2%BD%EC%86%A5%EB%B0%A5%20%EC%97%B0%EB%82%A8%EC%A0%90%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 47, "name": "피크닉마나올라나", "note": "샌드위치·브런치 · 07:00~18:00", "rating": 4.9, "rating_count": 129, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.565073, "lng": 126.923088, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 240-29 1층", "distance_m": 774, "maps_url": "https://maps.google.com/?cid=2778109862445978277&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%ED%94%BC%ED%81%AC%EB%8B%89%EB%A7%88%EB%82%98%EC%98%AC%EB%9D%BC%EB%82%98%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 31, "name": "덕이설렁탕", "note": "설렁탕·수육 · 24시간 영업", "rating": 3.9, "rating_count": 281, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.562979, "lng": 126.914254, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 성산제1동 108-7", "distance_m": 778, "maps_url": "https://maps.google.com/?cid=18055857164320720939&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EB%8D%95%EC%9D%B4%EC%84%A4%EB%A0%81%ED%83%95%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 60, "name": "블루쇼파스타 연남", "note": "연어 버터파스타·로제 리조또 · 11:30~21:00", "rating": 5.0, "rating_count": 286, "price_tier": 2, "category": "양식", "author": "추천", "lat": 37.565353, "lng": 126.920514, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 성미산로23길 46", "distance_m": 781, "maps_url": "https://maps.google.com/?cid=15677436701434916053&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://naver.me/Go2zzz1E", "votes_today": 0, "voters": [], "fav_count": 0}, {"id": 18, "name": "작은마을밥상", "note": "기본백반·제육백반 · 매일 11:30~22:00", "rating": 4.5, "rating_count": 27, "price_tier": 1, "category": "한식", "author": "추천", "lat": 37.565436, "lng": 126.919479, "created_day": "2026-12-21", "created_at": "2026-12-21 02:16", "address": "서울 마포구 연남동 361-11 1층", "distance_m": 799, "maps_url": "https://maps.google.com/?cid=5055604368411156721&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA", "naver_url": "https://map.naver.com/p/search/%EC%9E%91%EC%9D%80%EB%A7%88%EC%9D%84%EB%B0%A5%EC%83%81%20%EB%A7%88%ED%8F%AC%EA%B5%AC", "votes_today": 0, "voters": [], "fav_count": 0}];
+
+const REGULAR_FAV_NAMES = ['장강', '명동왕돈까스', '대청마루', '원조감자탕 일미집 홍대점', '보승회관 연남직영점', '이대조뼈다귀', '고기살롱'];
+
+const state = {
+  pins: [...DEFAULT_PINS],
+  myVotes: new Set(),
+  myFavs: new Set(JSON.parse(sessionStorage.getItem('lunch_favs') || '[]').map(Number)),
+  voteDay: '',
+  search: '',
+  sort: sessionStorage.getItem('lunch_sort') || 'distance',
+  cat: 'all',
+  selectedId: null,
+  readOnly: false
+};
+
+function priceLabel(tier) {
+  if (tier === 1) return '₩';
+  if (tier === 3) return '₩₩₩';
+  return '₩₩';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function saveNick(val) {
+  sessionStorage.setItem('lunch_nick', val.trim());
+}
+
+function getNick() {
+  const el = document.getElementById('myNickInput');
+  const v = (el ? el.value : sessionStorage.getItem('lunch_nick') || '').trim();
+  return v || '동료';
+}
+
+function focusMap(lat, lng, zoom, label) {
+  const src = 'https://maps.google.com/maps?q=' + Number(lat).toFixed(6) + ',' + Number(lng).toFixed(6) + '&z=' + Math.round(zoom) + '&output=embed';
+  const frame = document.getElementById('realMapFrame');
+  if (frame && frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+  document.getElementById('mapFocusLabel').textContent = label;
+}
+
+function focusCompany() {
+  state.selectedId = null;
+  focusMap(COMPANY.lat, COMPANY.lng, 16, '우리 회사 (동교로25길 31) · 두 손가락으로 이동');
+  renderLists();
+}
+
+function focusPin(p) {
+  state.selectedId = p.id;
+  const distTxt = p.distance_m ? (' · ' + p.distance_m + 'm') : '';
+  focusMap(p.lat, p.lng, 17, displayName(p.name) + distTxt + ' · 두 손가락으로 이동');
+  renderLists();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setSort(mode) {
+  state.sort = mode;
+  sessionStorage.setItem('lunch_sort', mode);
+  document.querySelectorAll('#sortRow .chip').forEach(b => b.classList.toggle('active', b.dataset.sort === mode));
+  renderLists();
+}
+
+function setCat(cat) {
+  state.cat = cat;
+  sessionStorage.setItem('lunch_cat', cat);
+  document.querySelectorAll('#catRow .chip').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  renderLists();
+}
+
+function displayName(name) {
+  return String(name || '').replace(/\s+(?:연남직영점|홍대직영점|홍대역\s*직영점|연남본점|홍대본점|홍익대점|연남점|홍대점|연남|홍대|본점)$/g, '').trim() || String(name || '');
+}
+
+function setSearch(val) {
+  state.search = (val || '').trim().toLowerCase();
+  renderLists();
+}
+
+function updateModalNaverLink(name) {
+  const btn = document.getElementById('modalNaverBtn');
+  if (!btn) return;
+  const q = (name || '').trim() ? (name.trim() + ' 마포구') : '서울 마포구 동교로25길 31';
+  btn.href = 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+}
+
+function filteredSortedPins() {
+  let list = state.cat === 'all' ? [...state.pins] : state.pins.filter(p => p.category === state.cat);
+  if (state.search) {
+    const q = state.search;
+    list = list.filter(p =>
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.note || '').toLowerCase().includes(q) ||
+      (p.category || '').toLowerCase().includes(q) ||
+      (p.address || '').toLowerCase().includes(q)
+    );
+  }
+  list.sort((a, b) => {
+    // Checked favorite restaurants ALWAYS float to the very top
+    const fa = state.myFavs.has(Number(a.id)) ? 1 : 0;
+    const fb = state.myFavs.has(Number(b.id)) ? 1 : 0;
+    if (fb !== fa) return fb - fa;
+    if ((b.fav_count || 0) !== (a.fav_count || 0) && state.sort === 'votes') {
+      return (b.fav_count || 0) - (a.fav_count || 0);
+    }
+    if (state.sort === 'votes') {
+      if ((b.votes_today || 0) !== (a.votes_today || 0)) return (b.votes_today || 0) - (a.votes_today || 0);
+      return (b.rating || 0) - (a.rating || 0);
+    }
+    if (state.sort === 'rating') {
+      if ((b.rating || 0) !== (a.rating || 0)) return (b.rating || 0) - (a.rating || 0);
+      return (b.rating_count || 0) - (a.rating_count || 0);
+    }
+    if (state.sort === 'price') {
+      if ((a.price_tier || 2) !== (b.price_tier || 2)) return (a.price_tier || 2) - (b.price_tier || 2);
+      return (a.distance_m || 9999) - (b.distance_m || 9999);
+    }
+    // distance default
+    const da = a.distance_m > 0 ? a.distance_m : 9999;
+    const db = b.distance_m > 0 ? b.distance_m : 9999;
+    if (da !== db) return da - db;
+    return (b.rating || 0) - (a.rating || 0);
+  });
+  return list;
+}
+
+function renderWinner() {
+  const listEl = document.getElementById('voteSummaryList');
+  const badgeEl = document.getElementById('totalVoteBadge');
+  if (!listEl || !badgeEl) return;
+  listEl.textContent = '';
+
+  const votedPins = state.pins
+    .filter(p => (p.votes_today || 0) > 0)
+    .sort((a, b) => (b.votes_today || 0) - (a.votes_today || 0));
+
+  const totalVotes = votedPins.reduce((acc, p) => acc + (p.votes_today || 0), 0);
+  badgeEl.textContent = `총 ${totalVotes}표`;
+
+  if (votedPins.length === 0) {
+    const empty = document.createElement('p');
+    empty.style.margin = '0';
+    empty.style.fontSize = '13px';
+    empty.style.color = 'var(--text-sub)';
+    empty.textContent = '아직 고른 사람이 없어요. 아래 주변 식당에서 「나도 갈래」를 누르면 어느 식당에 누가 몇 명인지 여기에 바로 떠요.';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  votedPins.forEach(p => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:var(--surface-2);margin-bottom:6px;';
+    row.onclick = () => focusPin(p);
+
+    const left = document.createElement('div');
+    left.style.minWidth = '0';
+    const nm = document.createElement('div');
+    nm.style.cssText = 'font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    nm.textContent = displayName(p.name) + (p.distance_m ? ` · ${p.distance_m}m` : '');
+    const who = document.createElement('div');
+    who.style.cssText = 'font-size:12px;color:var(--text-sub);margin-top:2px;';
+    const names = Array.isArray(p.voters) && p.voters.length ? p.voters.join(', ') : '동료';
+    who.textContent = names;
+    left.appendChild(nm);
+    left.appendChild(who);
+
+    const cnt = document.createElement('span');
+    cnt.style.cssText = 'font-size:13px;font-weight:800;color:var(--accent);white-space:nowrap;flex-shrink:0;';
+    cnt.textContent = `${p.votes_today}명`;
+
+    row.appendChild(left);
+    row.appendChild(cnt);
+    listEl.appendChild(row);
+  });
+}
+
+function renderLists() {
+  renderWinner();
+  const list = filteredSortedPins();
+  document.getElementById('listTitle').textContent = `주변 식당 (${list.length}곳)`;
+  const wrap = document.getElementById('pinList');
+  wrap.textContent = '';
+
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'background:var(--surface);border:1px dashed var(--border);border-radius:16px;padding:18px;text-align:center;color:var(--text-sub);font-size:13px;';
+    empty.textContent = state.cat !== 'all'
+      ? `‘${state.cat}’ 분류에 아직 식당이 없어요. ‘전체’를 누르면 61곳을 다 볼 수 있어요.`
+      : '등록된 주변 식당이 아직 없어요.';
+    wrap.appendChild(empty);
+    return;
+  }
+
+  list.forEach(p => {
+    const isFav = state.myFavs.has(Number(p.id));
+    const row = document.createElement('div');
+    row.className = 'pin-row' + (state.selectedId === p.id ? ' selected' : '');
+    if (isFav) {
+      row.style.borderColor = '#E08A3A';
+      row.style.background = 'var(--surface-2)';
+    }
+
+    const head = document.createElement('div');
+    head.className = 'pin-row-head';
+
+    // Clean favorite checkbox (no big orange outer box)
+    const favLabel = document.createElement('label');
+    favLabel.title = '선호 식당 체크';
+    favLabel.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:none;background:transparent;cursor:pointer;flex-shrink:0;margin-right:2px;';
+    const favCb = document.createElement('input');
+    favCb.type = 'checkbox';
+    favCb.checked = isFav;
+    favCb.style.cssText = 'width:19px;height:19px;accent-color:#D96B27;cursor:pointer;margin:0;';
+    favCb.onchange = () => toggleFav(p.id);
+    favLabel.appendChild(favCb);
+
+    const left = document.createElement('div');
+    left.setAttribute('role', 'button');
+    left.tabIndex = 0;
+    left.style.cssText = 'flex:1;min-width:0;cursor:pointer;';
+    left.onclick = () => focusPin(p);
+    left.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); focusPin(p); } };
+
+    const nm = document.createElement('p');
+    nm.className = 'pin-row-name';
+    nm.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;line-height:1.3;';
+    const menuPart = (p.note || '').split('·')[0].trim();
+    const shortName = displayName(p.name);
+    nm.textContent = (isFav ? '★ ' : '') + shortName + (menuPart ? ' ' : '');
+    if (menuPart) {
+      const mSpan = document.createElement('span');
+      mSpan.style.cssText = 'font-size:12px;font-weight:500;color:var(--text-sub);';
+      mSpan.textContent = `(${menuPart})`;
+      nm.appendChild(mSpan);
+    }
+
+    const metaRow = document.createElement('div');
+    metaRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:2px;width:100%;min-width:0;';
+
+    const meta = document.createElement('div');
+    meta.className = 'pin-row-meta';
+    meta.style.cssText = 'margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    const parts = [];
+    parts.push('★ ' + Number(p.rating).toFixed(1) + (p.rating_count ? ` (${p.rating_count})` : ''));
+    if (p.distance_m) parts.push(p.distance_m + 'm');
+    parts.push(priceLabel(p.price_tier));
+    meta.textContent = parts.join(' · ');
+
+    const catTag = document.createElement('span');
+    catTag.className = 'tag';
+    catTag.textContent = p.category;
+    meta.appendChild(catTag);
+
+    metaRow.appendChild(meta);
+
+    left.appendChild(nm);
+    left.appendChild(metaRow);
+
+    const voteBadge = document.createElement('span');
+    voteBadge.className = 'live-pill';
+    voteBadge.style.cssText = 'padding:4px 9px;white-space:nowrap;flex-shrink:0;';
+    voteBadge.textContent = (p.votes_today || 0) + '명';
+
+    head.appendChild(favLabel);
+    head.appendChild(left);
+    head.appendChild(voteBadge);
+    row.appendChild(head);
+
+    const line2 = document.createElement('div');
+    line2.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;width:100%;min-width:0;';
+
+    const note = document.createElement('p');
+    note.className = 'pin-row-note';
+    note.style.cssText = 'flex:1;min-width:0;line-height:1.35;';
+    note.textContent = p.note;
+
+    const vBtn = document.createElement('button');
+    vBtn.type = 'button';
+    const voted = state.myVotes.has(p.id);
+    vBtn.className = 'btn sm ' + (voted ? 'voted' : 'primary');
+    vBtn.style.cssText = 'flex-shrink:0;min-height:30px;padding:0 11px;font-size:12px;border-radius:999px;white-space:nowrap;';
+    vBtn.textContent = voted ? '나도 갈래 ✓' : '나도 갈래';
+    vBtn.onclick = () => toggleVote(p.id);
+
+    line2.appendChild(note);
+    line2.appendChild(vBtn);
+    row.appendChild(line2);
+
+    wrap.appendChild(row);
+  });
+}
+
+function applyData(data) {
+  if (data.company) {
+    Object.assign(COMPANY, data.company);
+    renderCompanyUI();
+  }
+  state.pins = (Array.isArray(data.pins) && data.pins.length > 0) ? data.pins : [...DEFAULT_PINS];
+  if (Array.isArray(data.my_votes)) state.myVotes = new Set(data.my_votes.map(Number));
+  if (Array.isArray(data.my_favs)) {
+    state.myFavs = new Set(data.my_favs.map(Number));
+    sessionStorage.setItem('lunch_favs', JSON.stringify([...state.myFavs]));
+  }
+  if (data.vote_day) state.voteDay = data.vote_day;
+  renderLists();
+}
+
+async function toggleFav(pinId) {
+  if (!window.location.pathname.includes('mini-app') && window.location.protocol !== 'pickle:') {
+    if (state.myFavs.has(pinId)) state.myFavs.delete(pinId);
+    else state.myFavs.add(pinId);
+    sessionStorage.setItem('lunch_favs', JSON.stringify([...state.myFavs]));
+    saveStandalone();
+    renderLists();
+    return;
+  }
+  const pid = Number(pinId);
+  const wasFav = state.myFavs.has(pid);
+  // Instant optimistic move to top!
+  if (wasFav) state.myFavs.delete(pid);
+  else state.myFavs.add(pid);
+  sessionStorage.setItem('lunch_favs', JSON.stringify([...state.myFavs]));
+  renderLists();
+  showToast(wasFav ? '선호 식당 체크 해제했어요' : '선호 식당으로 맨 위에 올렸어요!');
+
+  if (state.readOnly) return;
+  try {
+    const res = await fetch('api/pins/' + pid + '/fav', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      applyData(data);
+    }
+  } catch (e) {
+    // Keep optimistic local check state
+  }
+}
+
+async function refreshPins() { if (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:') return;
+  try {
+    const res = await fetch('api/pins', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    state.readOnly = false;
+    document.getElementById('liveText').textContent = '실시간';
+    applyData(data);
+  } catch (e) {
+    state.readOnly = true;
+    document.getElementById('liveText').textContent = '보기 전용';
+  }
+}
+
+async function toggleVote(pinId) {
+  if (!window.location.pathname.includes('mini-app') && window.location.protocol !== 'pickle:') {
+    const p = state.pins.find(x => Number(x.id) === Number(pinId));
+    if (!p) return;
+    const nick = (document.getElementById('myNickInput').value || '나').trim() || '나';
+    if (state.myVotes.has(pinId)) {
+      state.myVotes.delete(pinId);
+      p.voters = (p.voters || []).filter(v => v !== nick);
+      p.votes_today = Math.max(0, (p.votes_today || 0) - 1);
+    } else {
+      state.myVotes.add(pinId);
+      p.voters = [...(p.voters || []), nick];
+      p.votes_today = (p.votes_today || 0) + 1;
+    }
+    saveStandalone();
+    renderLists();
+    return;
+  }
+  if (state.readOnly) {
+    showToast('보기 전용 링크에서는 투표할 수 없어요');
+    return;
+  }
+  try {
+    const res = await fetch('api/pins/' + pinId + '/vote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ voter_name: getNick() })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showToast(data.error || '처리에 실패했어요');
+      return;
+    }
+    applyData(data);
+    showToast(data.voted ? '나도 갈래! 반영했어요' : '참여를 취소했어요');
+  } catch (e) {
+    showToast('연결이 잠깐 끊겼어요');
+  }
+}
+
+function openAddModal() {
+  if (state.readOnly) {
+    showToast('보기 전용 링크에서는 추가할 수 없어요');
+    return;
+  }
+  document.getElementById('fName').value = '';
+  document.getElementById('fNote').value = '';
+  document.getElementById('fAuthor').value = sessionStorage.getItem('lunch_author') || '';
+  document.getElementById('addModal').classList.add('open');
+}
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+}
+
+async function submitPin() {
+  if (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:') {
+    const name = (document.getElementById('fName').value || '').trim();
+    const note = (document.getElementById('fNote').value || '').trim() || '추천해요!';
+    const category = document.getElementById('fCat').value || '한식';
+    if (!name) { showToast('가게 이름을 입력해 주세요.'); return; }
+    const newId = Date.now();
+    state.pins.unshift({
+      id: newId, name, note, rating: 5.0, rating_count: 0, price_tier: 2, category,
+      author: (document.getElementById('myNickInput').value || '나').trim() || '나',
+      lat: COMPANY.lat, lng: COMPANY.lng, distance_m: 0,
+      maps_url: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(name + ' 마포구'),
+      naver_url: 'https://map.naver.com/p/search/' + encodeURIComponent(name + ' 마포구'),
+      votes_today: 0, voters: [], fav_count: 0
+    });
+    saveStandalone();
+    closeModal();
+    document.getElementById('fName').value = '';
+    document.getElementById('fNote').value = '';
+    renderLists();
+    showToast(name + ' 추가했어요!');
+    return;
+  }
+  const name = document.getElementById('fName').value.trim();
+  if (!name) {
+    showToast('가게 이름을 입력해 주세요');
+    return;
+  }
+  const author = document.getElementById('fAuthor').value.trim() || '동료';
+  sessionStorage.setItem('lunch_author', author);
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch('api/pins', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name,
+        category: document.getElementById('fCat').value,
+        price_tier: Number(document.getElementById('fPrice').value),
+        rating: Number(document.getElementById('fRating').value),
+        author,
+        note: document.getElementById('fNote').value.trim() || '추천해요!'
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      showToast(data.error || '저장하지 못했어요');
+      return;
+    }
+    closeAddModal();
+    applyData(data);
+    showToast(name + ' 추가했어요!');
+  } catch (e) {
+    showToast('연결이 잠깐 끊겼어요');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+const savedNick = sessionStorage.getItem('lunch_nick') || '';
+const nickEl = document.getElementById('myNickInput');
+if (nickEl && savedNick) nickEl.value = savedNick;
+
+const savedWeb = loadStandalone();
+if (savedWeb && Array.isArray(savedWeb.pins) && savedWeb.pins.length > 0) {
+  state.pins = savedWeb.pins;
+  state.myVotes = new Set((savedWeb.myVotes || []).map(Number));
+  state.myFavs = new Set((savedWeb.myFavs || []).map(Number));
+  if (savedWeb.company) { Object.assign(COMPANY, savedWeb.company); renderCompanyUI(); }
+  renderLists();
+} else if (window.initialData && Array.isArray(window.initialData.pins) && window.initialData.pins.length > 0) {
+  applyData(window.initialData);
+} else {
+  renderLists();
+}
+// Auto-check user's named regular spots as favorites once
+if (!sessionStorage.getItem('lunch_regulars_seeded_v7')) {
+  const regIds = state.pins.filter(p => REGULAR_FAV_NAMES.includes(p.name)).map(p => Number(p.id));
+  regIds.forEach(id => state.myFavs.add(id));
+  sessionStorage.setItem('lunch_favs', JSON.stringify([...state.myFavs]));
+  sessionStorage.setItem('lunch_regulars_seeded_v7', '1');
+  renderLists();
+  // Persist to backend too if online
+  if (!state.readOnly) {
+    Promise.all(regIds.map(id => fetch('api/pins/' + id + '/fav', { method: 'POST' }).catch(() => null)))
+      .then(() => refreshPins())
+      .catch(() => {});
+  }
+}
+setSort(state.sort);
+setCat(state.cat);
+refreshPins();
+setInterval(() => { if (!document.hidden) refreshPins(); }, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPins(); });
+</script>
+</body>
+</html>
