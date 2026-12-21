@@ -506,20 +506,18 @@ html, body { max-width: 100%; overflow-x: hidden; }
 </head>
 <body>
 <div class="wrap">
-  <header class="top-bar">
-    <div style="min-width:0;flex:1">
-      <h1 class="brand-title">우리 점심 지도</h1>
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">
-        <p class="brand-sub" id="subDate" style="margin:0;">(주)신영비전 · 서울 마포구 동교로25길 31</p>
-        <div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
-          <button class="btn sm" id="gpsBtn" type="button" onclick="locateByGPS(true)" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;border-color:var(--accent);color:var(--accent);font-weight:700;">GPS</button>
-          <button class="btn sm" type="button" onclick="openCompanyModal()" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;">주소 바꾸기</button>
+  <header class="top-bar" style="display:block;margin-bottom:12px;">
+    <h1 class="brand-title">우리 점심 지도</h1>
+    <div style="display:flex;align-items:center;justify-content:space-between;column-gap:12px;row-gap:6px;flex-wrap:wrap;margin-top:5px;">
+      <p class="brand-sub" id="subDate" style="margin:0;flex:1 1 auto;min-width:0;">(주)신영비전 · 서울 마포구 동교로25길 31</p>
+      <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+        <button class="btn sm" type="button" onclick="openCompanyModal()" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;">주소 바꾸기</button>
+        <button class="btn sm" id="gpsBtn" type="button" onclick="locateByGPS(true)" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;border-color:var(--accent);color:var(--accent);font-weight:700;">GPS</button>
+        <div class="live-pill" style="min-height:26px;padding:0 9px;font-size:11px;">
+          <span class="live-dot"></span>
+          <span id="liveText">내 기기 저장</span>
         </div>
       </div>
-    </div>
-    <div class="live-pill">
-      <span class="live-dot"></span>
-      <span id="liveText">내 기기 저장</span>
     </div>
   </header>
 
