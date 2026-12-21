@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>우리 회사 점심 지도</title>
+<title>우리 점심 지도</title>
 <style>
 :root {
   --bg: #F6F4EF;
@@ -508,10 +508,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
 <div class="wrap">
   <header class="top-bar">
     <div style="min-width:0;flex:1">
-      <h1 class="brand-title">우리 회사 점심 지도</h1>
+      <h1 class="brand-title">우리 점심 지도</h1>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px;">
         <p class="brand-sub" id="subDate" style="margin:0;">(주)신영비전 · 서울 마포구 동교로25길 31</p>
-        <button class="btn sm" type="button" onclick="openCompanyModal()" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;">회사 바꾸기</button>
+        <div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <button class="btn sm" id="gpsBtn" type="button" onclick="locateByGPS(true)" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;border-color:var(--accent);color:var(--accent);font-weight:700;">GPS</button>
+          <button class="btn sm" type="button" onclick="openCompanyModal()" style="min-height:26px;padding:0 9px;font-size:11px;border-radius:999px;">주소 바꾸기</button>
+        </div>
       </div>
     </div>
     <div class="live-pill">
@@ -535,6 +538,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   </section>
 
   <!-- Shared Live Voting Summary Board -->
+  <div id="locationBar" style="display:none;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;"></div>
   <section class="winner-card" id="statusBoard" style="background:var(--surface);border:1px solid var(--border);">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
       <h2 style="font-family:var(--font-display);font-size:19px;font-weight:400;margin:0">오늘 점심 현황</h2>
@@ -662,20 +666,21 @@ html, body { max-width: 100%; overflow-x: hidden; }
 <div class="modal-backdrop" id="companyModal" onclick="if(event.target===this) closeCompanyModal()">
   <div class="modal">
     <div class="modal-head">
-      <h3 class="modal-title">회사 · 지역 바꾸기</h3>
+      <h3 class="modal-title">주소 · 위치 선택하기</h3>
       <button class="btn sm" type="button" onclick="closeCompanyModal()">닫기</button>
     </div>
-    <p style="font-size:12px;color:var(--text-sub);margin:0 0 10px;">다른 회사에서도 이름·주소를 바꿔 쓸 수 있어요. 저장 후 아래 버튼으로 주변 실제 식당 채우기를 요청하시면 바로 바꿔 드려요.</p>
+    <div id="savedLocList" style="display:grid;gap:6px;margin-bottom:12px;"></div>
+    <p style="font-size:12px;color:var(--text-sub);margin:0 0 8px;">현장이나 다른 지역을 추가하면 위치별로 투표판이 따로 생겨요.</p>
     <div class="field">
-      <label for="cName">회사 이름</label>
-      <input class="input" id="cName" type="text" maxlength="40" placeholder="예: (주)신영비전">
+      <label for="cName">위치 이름 (예: 회사, 강남 현장, 여의도)</label>
+      <input class="input" id="cName" type="text" maxlength="40" placeholder="예: 강남 현장">
     </div>
     <div class="field">
-      <label for="cAddr">회사 주소</label>
+      <label for="cAddr">주소 또는 장소명</label>
       <input class="input" id="cAddr" type="text" maxlength="120" placeholder="예: 서울 강남구 테헤란로 152">
     </div>
-    <button class="btn primary" style="width:100%" type="button" id="saveCompanyBtn" onclick="saveCompany()">회사 정보 저장하기</button>
-    <a class="btn sm" href="prompt:우리 회사 점심 지도에 방금 바꾼 회사 주소 기준으로 반경 1km 실제 식당 목록을 새로 채워 줘." style="width:100%;margin-top:8px;min-height:40px;background:var(--surface-2);border-color:var(--accent);color:var(--accent);">이 주소 주변 실제 식당 자동 채우기 요청</a>
+    <button class="btn primary" style="width:100%" type="button" id="saveCompanyBtn" onclick="saveCompany()">이 주소로 이동 · 투표판 열기</button>
+    <button class="btn sm" type="button" onclick="closeCompanyModal(); locateByGPS(true);" style="width:100%;margin-top:8px;min-height:38px;border-color:var(--accent);color:var(--accent);font-weight:700;">GPS로 현재 위치 바로 잡기</button>
   </div>
 </div>
 
@@ -706,14 +711,278 @@ html, body { max-width: 100%; overflow-x: hidden; }
 <div class="toast" id="toast"></div>
 
 <script>
+const DEFAULT_LOC_ID = 'loc_syvision';
 const COMPANY = { name: '(주)신영비전', address: '서울 마포구 동교로25길 31', lat: 37.558337, lng: 126.920859 };
 const COMPANY_NAVER = 'https://map.naver.com/p/search/' + encodeURIComponent(COMPANY.address);
+let activeLocId = DEFAULT_LOC_ID;
+let savedLocations = [];
+
+function calcDistanceM(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+function recalcDistances(pins, lat, lng) {
+  return (pins || []).map(p => ({
+    ...p,
+    distance_m: (p.lat && p.lng) ? calcDistanceM(lat, lng, Number(p.lat), Number(p.lng)) : (p.distance_m || 0)
+  }));
+}
+
+function syncCurrentLocSnapshot() {
+  const loc = savedLocations.find(l => l.id === activeLocId);
+  if (!loc) return;
+  loc.name = COMPANY.name;
+  loc.address = COMPANY.address;
+  loc.lat = COMPANY.lat;
+  loc.lng = COMPANY.lng;
+  loc.pins = state.pins;
+  loc.myVotes = [...state.myVotes];
+  loc.myFavs = [...state.myFavs];
+}
 
 function renderCompanyUI() {
   const sub = document.getElementById('subDate');
   if (sub) sub.textContent = COMPANY.name + ' · ' + COMPANY.address;
   const lbl = document.getElementById('mapFocusLabel');
-  if (lbl && !state.selectedId) lbl.textContent = COMPANY.name + ' · 두 손가락으로 이동';
+  if (lbl && !state.selectedId) lbl.textContent = COMPANY.name + ' · 한 손가락으로 이동';
+  if (_companyMarker) {
+    _companyMarker.setLatLng([COMPANY.lat, COMPANY.lng]);
+    _companyMarker.unbindTooltip();
+    _companyMarker.bindTooltip(COMPANY.name || '현재 위치', { direction: 'top', offset: [0, -8] });
+  }
+  renderLocationBar();
+}
+
+function renderLocationBar() {
+  const bar = document.getElementById('locationBar');
+  if (!bar) return;
+  if (!savedLocations || savedLocations.length <= 1) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+  bar.style.display = 'flex';
+  bar.innerHTML = '';
+  savedLocations.forEach(loc => {
+    const isActive = loc.id === activeLocId;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'btn sm';
+    const votes = (loc.pins || []).reduce((acc, p) => acc + (p.votes_today || 0), 0);
+    chip.textContent = (loc.isGps ? 'GPS · ' : '') + loc.name + (votes > 0 ? ' (' + votes + ')' : '');
+    chip.style.cssText = isActive
+      ? 'flex-shrink:0;min-height:30px;padding:0 11px;font-size:12px;border-radius:999px;background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;'
+      : 'flex-shrink:0;min-height:30px;padding:0 11px;font-size:12px;border-radius:999px;background:var(--surface);color:var(--text);border-color:var(--border);';
+    chip.onclick = () => switchLocation(loc.id);
+    bar.appendChild(chip);
+  });
+}
+
+function renderSavedLocationsModal() {
+  const box = document.getElementById('savedLocList');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!savedLocations || savedLocations.length === 0) return;
+  const title = document.createElement('div');
+  title.style.cssText = 'font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:2px;';
+  title.textContent = '저장된 위치 · 현장 (' + savedLocations.length + '곳)';
+  box.appendChild(title);
+  savedLocations.forEach(loc => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid ' +
+      (loc.id === activeLocId ? 'var(--accent)' : 'var(--border)') + ';background:' +
+      (loc.id === activeLocId ? 'var(--accent-soft)' : 'var(--surface-2)') + ';';
+    const info = document.createElement('button');
+    info.type = 'button';
+    info.style.cssText = 'border:none;background:transparent;padding:0;text-align:left;cursor:pointer;min-width:0;flex:1;color:var(--text);';
+    const votes = (loc.pins || []).reduce((acc, p) => acc + (p.votes_today || 0), 0);
+    info.innerHTML = '<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+      (loc.isGps ? '[GPS] ' : '') + loc.name + (loc.id === activeLocId ? ' (현재)' : '') +
+      '</div><div style="font-size:11px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+      loc.address + ' · 식당 ' + (loc.pins ? loc.pins.length : 0) + '곳 · 참여 ' + votes + '명</div>';
+    info.onclick = () => { switchLocation(loc.id); closeCompanyModal(); };
+    row.appendChild(info);
+    if (loc.id !== DEFAULT_LOC_ID) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn sm';
+      del.textContent = '삭제';
+      del.style.cssText = 'min-height:26px;padding:0 8px;font-size:11px;flex-shrink:0;';
+      del.onclick = () => {
+        savedLocations = savedLocations.filter(x => x.id !== loc.id);
+        if (activeLocId === loc.id) switchLocation(DEFAULT_LOC_ID);
+        else { saveStandalone(); renderLocationBar(); }
+        renderSavedLocationsModal();
+      };
+      row.appendChild(del);
+    }
+    box.appendChild(row);
+  });
+}
+
+function switchLocation(locId) {
+  syncCurrentLocSnapshot();
+  const target = savedLocations.find(l => l.id === locId);
+  if (!target) return;
+  activeLocId = target.id;
+  COMPANY.name = target.name;
+  COMPANY.address = target.address;
+  COMPANY.lat = Number(target.lat);
+  COMPANY.lng = Number(target.lng);
+  state.pins = Array.isArray(target.pins) ? target.pins : [];
+  state.myVotes = new Set((target.myVotes || []).map(Number));
+  state.myFavs = new Set((target.myFavs || []).map(Number));
+  state.selectedId = null;
+  _routeReqId++;
+  if (_restMarker && _map) { _map.removeLayer(_restMarker); _restMarker = null; }
+  if (_routeLine && _map) { _map.removeLayer(_routeLine); _routeLine = null; }
+  const rbtn = document.getElementById('routeLinkBtn');
+  if (rbtn) rbtn.style.display = 'none';
+  renderCompanyUI();
+  focusMap(COMPANY.lat, COMPANY.lng, 16, COMPANY.name + ' · 한 손가락으로 이동');
+  renderLists();
+  saveStandalone();
+  showToast(COMPANY.name + ' 위치로 전환했어요');
+}
+
+async function reverseGeocodeKR(lat, lng) {
+  try {
+    const res = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + lat + '&lon=' + lng + '&accept-language=ko');
+    const d = await res.json();
+    const a = d.address || {};
+    const parts = [a.city || a.province || '', a.borough || a.county || a.suburb || '', a.road || a.quarter || a.neighbourhood || '', a.house_number || ''].filter(Boolean);
+    return parts.length ? parts.join(' ') : (d.display_name || (lat.toFixed(5) + ', ' + lng.toFixed(5)));
+  } catch (e) {
+    return lat.toFixed(5) + ', ' + lng.toFixed(5);
+  }
+}
+
+async function geocodeKR(query) {
+  const res = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=kr&limit=1&accept-language=ko&q=' + encodeURIComponent(query));
+  const arr = await res.json();
+  if (!Array.isArray(arr) || !arr.length) return null;
+  return { lat: Number(arr[0].lat), lng: Number(arr[0].lon), display: arr[0].display_name || query };
+}
+
+async function fetchNearbyRestaurantsOSM(lat, lng) {
+  const q = '[out:json][timeout:12];(node["amenity"="restaurant"](around:900,' + lat + ',' + lng + ');node["amenity"="fast_food"](around:900,' + lat + ',' + lng + ');way["amenity"="restaurant"](around:900,' + lat + ',' + lng + '););out center 40;';
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    body: 'data=' + encodeURIComponent(q),
+  });
+  const data = await res.json();
+  const seen = new Set();
+  const list = [];
+  let idx = 1;
+  (data.elements || []).forEach(el => {
+    const tags = el.tags || {};
+    const name = (tags['name:ko'] || tags.name || '').trim();
+    if (!name || seen.has(name)) return;
+    const plat = el.lat || (el.center && el.center.lat);
+    const plng = el.lon || (el.center && el.center.lon);
+    if (!plat || !plng) return;
+    seen.add(name);
+    const cui = (tags.cuisine || '').toLowerCase();
+    let cat = '기타';
+    if (/korean|bbq|chicken|noodle|soup|bibimbap/.test(cui) || /갈비|국밥|찌개|삼겹|냉면|김밥|분식|한식|백반|국수|해장국|감자탕|순대/.test(name)) cat = '한식';
+    else if (/japanese|sushi|ramen|udon|donburi|katsu/.test(cui) || /초밥|스시|라멘|우동|돈까스|카츠|덮밥|이자카야/.test(name)) cat = '일식';
+    else if (/chinese/.test(cui) || /짜장|짬뽕|중국|마라|탕수육|반점|중화/.test(name)) cat = '중식';
+    else if (/italian|pizza|burger|pasta|western|steak|sandwich/.test(cui) || /파스타|피자|버거|스테이크|브런치|양식/.test(name)) cat = '양식';
+    const noteParts = [tags.cuisine ? tags.cuisine.replace(/;/g, ' · ') : '', tags.opening_hours || ''].filter(Boolean);
+    list.push({
+      id: Date.now() % 1000000 + idx++,
+      name,
+      note: noteParts.join(' · ') || '주변 식당 (오픈지도 자동 검색)',
+      rating: 0,
+      rating_count: 0,
+      price_tier: 1,
+      category: cat,
+      author: 'GPS검색',
+      lat: Number(plat),
+      lng: Number(plng),
+      address: [tags['addr:street'] || '', tags['addr:housenumber'] || ''].filter(Boolean).join(' ') || '주변 위치',
+      distance_m: calcDistanceM(lat, lng, Number(plat), Number(plng)),
+      maps_url: 'https://maps.google.com/?q=' + Number(plat).toFixed(6) + ',' + Number(plng).toFixed(6),
+      naver_url: 'https://map.naver.com/p/search/' + encodeURIComponent(name),
+      votes_today: 0,
+      voters: [],
+      fav_count: 0,
+    });
+  });
+  list.sort((a, b) => a.distance_m - b.distance_m);
+  return list.slice(0, 35);
+}
+
+async function locateByGPS(manual = true) {
+  if (!navigator.geolocation) {
+    if (manual) showToast('이 브라우저는 GPS 위치 기능을 지원하지 않아요.');
+    return;
+  }
+  const btn = document.getElementById('gpsBtn');
+  if (manual) {
+    if (btn) btn.textContent = '찾는중…';
+    showToast('GPS로 현재 위치 찾는 중…');
+  }
+  navigator.geolocation.getCurrentPosition(
+    async pos => {
+      const lat = Number(pos.coords.latitude);
+      const lng = Number(pos.coords.longitude);
+      if (btn) btn.textContent = 'GPS';
+      // Check if close to any existing saved location (within 1.5km)
+      const near = savedLocations.find(l => calcDistanceM(lat, lng, Number(l.lat), Number(l.lng)) < 1500);
+      if (near) {
+        if (near.id !== activeLocId) switchLocation(near.id);
+        COMPANY.lat = lat;
+        COMPANY.lng = lng;
+        state.pins = recalcDistances(state.pins, lat, lng);
+        syncCurrentLocSnapshot();
+        renderCompanyUI();
+        focusMap(lat, lng, 16, COMPANY.name + ' · GPS 기준 거리 갱신');
+        renderLists();
+        saveStandalone();
+        if (manual) showToast('GPS 위치로 거리를 다시 맞췄어요!');
+        return;
+      }
+      // New field site location (>1.5km away) -> create new voting room!
+      syncCurrentLocSnapshot();
+      const addr = await reverseGeocodeKR(lat, lng);
+      const shortName = (addr.split(' ').slice(-2).join(' ') || '현재 위치').slice(0, 18);
+      const newId = 'loc_gps_' + Math.round(lat * 1000) + '_' + Math.round(lng * 1000);
+      if (manual) showToast('새 현장 위치로 이동 · 주변 식당 찾는 중…');
+      let pins = [];
+      try {
+        pins = await fetchNearbyRestaurantsOSM(lat, lng);
+      } catch (e) { pins = []; }
+      const newLoc = {
+        id: newId,
+        name: shortName,
+        address: addr,
+        lat,
+        lng,
+        isGps: true,
+        pins,
+        myVotes: [],
+        myFavs: [],
+      };
+      savedLocations.push(newLoc);
+      switchLocation(newId);
+      if (manual) {
+        showToast(pins.length ? ('GPS 현장 등록! 주변 식당 ' + pins.length + '곳 찾았어요.') : 'GPS 위치 등록 완료! + 식당 추가로 넣어 보세요.');
+      }
+    },
+    err => {
+      if (btn) btn.textContent = 'GPS';
+      if (manual) showToast('위치 권한을 허용해 주시면 GPS로 자동 잡아 드려요.');
+    },
+    { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
+  );
 }
 
 
@@ -767,8 +1036,9 @@ function showShareTip(kind) {
 }
 
 function openCompanyModal() {
-  document.getElementById('cName').value = COMPANY.name || '';
-  document.getElementById('cAddr').value = COMPANY.address || '';
+  document.getElementById('cName').value = '';
+  document.getElementById('cAddr').value = '';
+  renderSavedLocationsModal();
   document.getElementById('companyModal').classList.add('open');
 }
 
@@ -777,62 +1047,72 @@ function closeCompanyModal() {
 }
 
 async function saveCompany() {
-  if (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:') {
-    const name = (document.getElementById('cName').value || '').trim();
-    const address = (document.getElementById('cAddr').value || '').trim();
-    if (!name || !address) { showToast('회사 이름과 주소를 모두 입력해 주세요.'); return; }
-    COMPANY.name = name;
-    COMPANY.address = address;
-    renderCompanyUI();
-    closeCompanyModal();
-    saveStandalone();
-    showToast('회사 정보를 저장했어요!');
-    return;
-  }
   const name = (document.getElementById('cName').value || '').trim();
   const address = (document.getElementById('cAddr').value || '').trim();
   if (!name || !address) {
-    showToast('회사 이름과 주소를 모두 입력해 주세요.');
+    showToast('위치 이름과 주소를 모두 입력해 주세요.');
     return;
   }
   const btn = document.getElementById('saveCompanyBtn');
   btn.disabled = true;
+  btn.textContent = '위치 찾는 중…';
   try {
-    const res = await fetch('api/company', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, address }),
-    });
-    const d = await res.json();
-    if (!res.ok) throw new Error(d.error || '저장 실패');
-    Object.assign(COMPANY, d.company);
-    renderCompanyUI();
+    const geo = await geocodeKR(address);
+    const lat = geo ? geo.lat : COMPANY.lat;
+    const lng = geo ? geo.lng : COMPANY.lng;
+    const near = geo ? savedLocations.find(l => calcDistanceM(lat, lng, Number(l.lat), Number(l.lng)) < 1200 && l.name === name) : null;
+    if (near) {
+      switchLocation(near.id);
+      closeCompanyModal();
+      return;
+    }
+    syncCurrentLocSnapshot();
+    let pins = [];
+    if (geo) {
+      try { pins = await fetchNearbyRestaurantsOSM(lat, lng); } catch (e) { pins = []; }
+    }
+    const newId = 'loc_' + Date.now();
+    const newLoc = {
+      id: newId,
+      name,
+      address: address,
+      lat,
+      lng,
+      isGps: false,
+      pins,
+      myVotes: [],
+      myFavs: [],
+    };
+    savedLocations.push(newLoc);
+    switchLocation(newId);
     closeCompanyModal();
-    showToast('회사 정보를 바꿨어요! 아래 버튼으로 주변 식당을 요청해 보세요.');
+    showToast(geo ? (pins.length ? (name + ' 주변 식당 ' + pins.length + '곳 불러왔어요!') : (name + ' 위치를 추가했어요!')) : '좌표를 찾지 못해 현재 지도 기준으로 저장했어요.');
   } catch (e) {
-    showToast(e.message || '저장에 실패했어요.');
+    showToast(e.message || '위치 추가에 실패했어요.');
   } finally {
     btn.disabled = false;
+    btn.textContent = '이 주소로 이동 · 투표판 열기';
   }
 }
 
 
-// Standalone Chrome web mode: persist votes, favorites, custom pins & company in localStorage
-const STANDALONE_KEY = 'syvision_lunch_web_v1';
+// Standalone Chrome web mode: persist multiple locations, votes, favorites & custom pins in localStorage
+const STANDALONE_KEY = 'syvision_lunch_web_v2';
 function loadStandalone() {
   try {
     const raw = localStorage.getItem(STANDALONE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
+    if (raw) return JSON.parse(raw);
+    const oldRaw = localStorage.getItem('syvision_lunch_web_v1');
+    if (oldRaw) return { legacy: JSON.parse(oldRaw) };
+    return null;
   } catch (e) { return null; }
 }
 function saveStandalone() {
   try {
+    syncCurrentLocSnapshot();
     localStorage.setItem(STANDALONE_KEY, JSON.stringify({
-      pins: state.pins,
-      myVotes: [...state.myVotes],
-      myFavs: [...state.myFavs],
-      company: COMPANY,
+      activeLocId,
+      locations: savedLocations,
     }));
   } catch (e) {}
 }
@@ -1400,15 +1680,56 @@ const nickEl = document.getElementById('myNickInput');
 if (nickEl && savedNick) nickEl.value = savedNick;
 
 const savedWeb = loadStandalone();
-if (savedWeb && Array.isArray(savedWeb.pins) && savedWeb.pins.length > 0) {
-  state.pins = savedWeb.pins;
-  state.myVotes = new Set((savedWeb.myVotes || []).map(Number));
-  state.myFavs = new Set((savedWeb.myFavs || []).map(Number));
-  if (savedWeb.company) { Object.assign(COMPANY, savedWeb.company); renderCompanyUI(); }
+if (savedWeb && Array.isArray(savedWeb.locations) && savedWeb.locations.length > 0) {
+  savedLocations = savedWeb.locations;
+  activeLocId = savedWeb.activeLocId || savedLocations[0].id;
+  const cur = savedLocations.find(l => l.id === activeLocId) || savedLocations[0];
+  activeLocId = cur.id;
+  COMPANY.name = cur.name;
+  COMPANY.address = cur.address;
+  COMPANY.lat = Number(cur.lat);
+  COMPANY.lng = Number(cur.lng);
+  state.pins = Array.isArray(cur.pins) ? cur.pins : [...DEFAULT_PINS];
+  state.myVotes = new Set((cur.myVotes || []).map(Number));
+  state.myFavs = new Set((cur.myFavs || []).map(Number));
+  renderCompanyUI();
   renderLists();
-} else if (window.initialData && Array.isArray(window.initialData.pins) && window.initialData.pins.length > 0) {
-  applyData(window.initialData);
+} else if (savedWeb && savedWeb.legacy) {
+  const leg = savedWeb.legacy;
+  const legComp = leg.company || COMPANY;
+  savedLocations = [{
+    id: DEFAULT_LOC_ID,
+    name: legComp.name || '(주)신영비전',
+    address: legComp.address || '서울 마포구 동교로25길 31',
+    lat: Number(legComp.lat || 37.558337),
+    lng: Number(legComp.lng || 126.920859),
+    isGps: false,
+    pins: Array.isArray(leg.pins) && leg.pins.length ? leg.pins : [...DEFAULT_PINS],
+    myVotes: leg.myVotes || [],
+    myFavs: leg.myFavs || [],
+  }];
+  activeLocId = DEFAULT_LOC_ID;
+  Object.assign(COMPANY, legComp);
+  state.pins = savedLocations[0].pins;
+  state.myVotes = new Set((leg.myVotes || []).map(Number));
+  state.myFavs = new Set((leg.myFavs || []).map(Number));
+  renderCompanyUI();
+  renderLists();
+  saveStandalone();
 } else {
+  savedLocations = [{
+    id: DEFAULT_LOC_ID,
+    name: COMPANY.name,
+    address: COMPANY.address,
+    lat: COMPANY.lat,
+    lng: COMPANY.lng,
+    isGps: false,
+    pins: [...DEFAULT_PINS],
+    myVotes: [],
+    myFavs: [],
+  }];
+  activeLocId = DEFAULT_LOC_ID;
+  renderCompanyUI();
   renderLists();
 }
 // Auto-check user's named regular spots as favorites once
@@ -1418,19 +1739,20 @@ if (!sessionStorage.getItem('lunch_regulars_seeded_v7')) {
   sessionStorage.setItem('lunch_favs', JSON.stringify([...state.myFavs]));
   sessionStorage.setItem('lunch_regulars_seeded_v7', '1');
   renderLists();
-  // Persist to backend too if online
-  if (!state.readOnly) {
-    Promise.all(regIds.map(id => fetch('api/pins/' + id + '/fav', { method: 'POST' }).catch(() => null)))
-      .then(() => refreshPins())
-      .catch(() => {});
-  }
+  saveStandalone();
 }
 initLeafletMap();
+renderCompanyUI();
 setSort(state.sort);
 setCat(state.cat);
 refreshPins();
 setInterval(() => { if (!document.hidden) refreshPins(); }, 4000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPins(); });
+// Silently try GPS once on load (no error popup if user hasn't granted permission)
+if (!sessionStorage.getItem('gps_auto_tried_v1')) {
+  sessionStorage.setItem('gps_auto_tried_v1', '1');
+  setTimeout(() => locateByGPS(false), 600);
+}
 </script>
 </body>
 </html>
