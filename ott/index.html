@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>지금 뜨는 OTT</title>
+<style>
+  :root {
+    --bg: #0e1015;
+    --surface: #171a22;
+    --surface-2: #1f232e;
+    --line: rgba(255,255,255,0.09);
+    --ink: #f4f5f8;
+    --ink-soft: #9aa3b5;
+    --accent: #f05a4f;
+    --up: #34d399;
+    --down: #fb7185;
+    --new: #fbbf24;
+    --new-soft: rgba(251,191,36,0.16);
+    --tv: #60a5fa;
+    --tv-soft: rgba(96,165,250,0.15);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 14px;
+    min-width: 0;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(14,16,21,0.93);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: calc(12px + env(safe-area-inset-top)) 0 10px;
+  }
+  .head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .sub {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .refresh-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .refresh-btn:active { transform: scale(0.97); }
+  .refresh-btn.loading .spin { display: inline-block; animation: rot 0.8s linear infinite; }
+  @keyframes rot { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+  }
+  .mode-tab {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 40px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .mode-tab.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .kind-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .kind-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .kind-btn.active {
+    background: var(--surface-2);
+    color: var(--ink);
+    border-color: rgba(255,255,255,0.34);
+  }
+
+  .plat-strip {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 10px 0 8px;
+    min-width: 0;
+    scrollbar-width: none;
+  }
+  .plat-strip::-webkit-scrollbar { display: none; }
+  .plat-chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 38px;
+    padding: 0 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .plat-chip .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  .plat-chip.active {
+    background: #fff;
+    color: #111318;
+    border-color: #fff;
+  }
+
+  .search-wrap {
+    margin: 8px 0 10px;
+  }
+  .search-input {
+    width: 100%;
+    min-height: 42px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 0 14px;
+    outline: none;
+  }
+  .search-input::placeholder { color: #717a8c; }
+  .search-input:focus { border-color: var(--accent); }
+
+  .meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0 10px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  @media (min-width: 720px) {
+    .list { grid-template-columns: repeat(2, 1fr); }
+  }
+  .theater-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .theater-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+    background: #1f2533;
+    border: 1px solid #30394d;
+  }
+  .theater-chip.cgv { border-color: rgba(229,9,20,0.45); color: #ff6b72; }
+  .theater-chip.mega { border-color: rgba(124,92,255,0.45); color: #b7a6ff; }
+  .theater-chip.lotte { border-color: rgba(251,191,36,0.45); color: #fcd34d; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .rank {
+    font-family: "Barlow Condensed", Pretendard, sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    width: 34px;
+    text-align: center;
+    color: var(--ink);
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .rank.top3 { color: var(--accent); }
+  .info {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .title-link {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: keep-all;
+  }
+  .title-link:hover { text-decoration: underline; }
+  .detail {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .badges {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: #d6dce8;
+  }
+  .badge.kind-tv { background: var(--tv-soft); color: var(--tv); }
+  .badge.new { background: var(--new-soft); color: var(--new); }
+  .badge.up { background: rgba(52,211,153,0.14); color: var(--up); }
+  .badge.down { background: rgba(251,113,133,0.14); color: var(--down); }
+  .fav-btn {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink-soft);
+    font-size: 18px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fav-btn.saved {
+    color: #fbbf24;
+    border-color: rgba(251,191,36,0.45);
+    background: rgba(251,191,36,0.14);
+  }
+  .fav-btn:active { transform: scale(0.94); }
+
+  .empty {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .foot {
+    margin-top: 18px;
+    font-size: 11.5px;
+    color: #7c8599;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: #232836;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 9px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <div>
+        <h1>지금 뜨는 OTT</h1>
+        <div class="sub" id="statusSub">불러오는 중...</div>
+      </div>
+      <button class="refresh-btn" id="refreshBtn" type="button">
+        <span class="spin">↻</span><span>최신 갱신</span>
+      </button>
+    </div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="rank" type="button">순위</button>
+      <button class="mode-tab" data-mode="new" type="button">신작</button>
+      <button class="mode-tab" data-mode="fav" type="button">찜한 작품</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="kind-row" id="kindRow">
+    <button class="kind-btn active" data-kind="movies" type="button">영화</button>
+    <button class="kind-btn" data-kind="series" type="button">드라마 · TV</button>
+  </div>
+  <div class="plat-strip" id="platStrip"></div>
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" type="search" placeholder="영화·드라마·TV·배우·장르 통합 검색">
+  </div>
+  <div class="meta-bar">
+    <span id="metaLeft"></span>
+    <span id="metaRight"></span>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="foot">
+    출처: ott.raondr.com(통합·넷플릭스·티빙·쿠팡플레이·디즈니+·웨이브), movienote.kr(애플TV+·극장·신작), 키노라이츠 공개 필터(왓챠)<br>
+    제목을 누르면 해당 플랫폼 또는 상세 페이지로 열려요.
+  </div>
+</main>
+<div class="quick-links" style="margin:18px 0 8px;padding:12px;border-radius:14px;background:#141821;border:1px solid #242b3a;">
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;font-weight:600;">플랫폼 · 극장 바로가기</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;">
+    <a rel="noopener" class="theater-chip" href="https://www.netflix.com/kr/">넷플릭스 ↗</a>
+    <a rel="noopener" class="theater-chip" href="https://www.tving.com/">티빙 ↗</a>
+    <a rel="noopener" class="theater-chip" href="https://www.coupangplay.com/">쿠팡플레이 ↗</a>
+    <a rel="noopener" class="theater-chip" href="https://www.disneyplus.com/ko-kr">디즈니+ ↗</a>
+    <a rel="noopener" class="theater-chip" href="https://www.wavve.com/">웨이브 ↗</a>
+    <a rel="noopener" class="theater-chip" href="https://tv.apple.com/kr">애플TV+ ↗</a>
+    <a rel="noopener" class="theater-chip" href="https://watcha.com/">왓챠 ↗</a>
+    <a rel="noopener" class="theater-chip cgv" href="https://www.cgv.co.kr/">CGV ↗</a>
+    <a rel="noopener" class="theater-chip mega" href="https://www.megabox.co.kr/">메가박스 ↗</a>
+    <a rel="noopener" class="theater-chip lotte" href="https://www.lottecinema.co.kr/">롯데시네마 ↗</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>window.initialData = {"date": "2026.12.26", "order": ["total", "netflix", "tving", "coupang", "disney", "wavve", "apple", "watcha", "boxoffice"], "series_order": ["total", "netflix", "tving", "coupang", "disney", "wavve", "apple", "watcha"], "movies": {"total": {"name": "통합", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "크로스 2", "meta": "1위 넷플릭스 ↗ NEW 크로스 2 코미디 · 황정민 · 염정아", "platform": "넷플릭스", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/83074115"}, {"rank": 2, "title": "듄: 파트 2", "meta": "2위 티빙 ↗ 듄: 파트 2 액션 · 티모시 샬라메 · 젠데이아 콜먼", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000380400"}, {"rank": 3, "title": "드라큘라: 러브테일", "meta": "3위 웨이브 ↗ 드라큘라: 러브테일 영화 · 케일럽 랜드리 존스 · 조이 블루", "platform": "웨이브", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_LX01_LX0000001314"}, {"rank": 4, "title": "호프", "meta": "4위 넷플릭스 ↗ ▼3 호프 SF · 황정민 · 조인성", "platform": "넷플릭스", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/83253142"}, {"rank": 5, "title": "나 홀로 집에", "meta": "5위 디즈니+ ↗ 나 홀로 집에 코미디", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-45e4a68f-d9df-45f7-8e81-01b4ca5524e9"}, {"rank": 6, "title": "해리 포터와 마법사의 돌", "meta": "6위 쿠팡플레이 ↗ ▲3 해리 포터와 마법사의 돌 판타지 · 애러벨라 스탠턴 · 도미닉 매클로플린", "platform": "쿠팡플레이", "kind": "영화", "delta": "▲3", "is_new": false, "url": "https://www.coupangplay.com/content/293a008a-f717-4110-84ec-5dd33c916ee6"}, {"rank": 7, "title": "클리프 부스의 더 뻔뻔한 모험", "meta": "7위 넷플릭스 ↗ ▼3 클리프 부스의 더 뻔뻔한 모험 코미디 · 브래드 피트 · 엘리자베스 데비키", "platform": "넷플릭스", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/82054606"}, {"rank": 8, "title": "슬픈 열대", "meta": "8위 티빙 ↗ ▼2 슬픈 열대 액션 · 이신영 · 박유림", "platform": "티빙", "kind": "영화", "delta": "▼2", "is_new": false, "url": "https://www.tving.com/contents/M000381437"}, {"rank": 9, "title": "엘리베이션", "meta": "9위 웨이브 ↗ ▲1 엘리베이션 영화 · 안소니 마키 · 모레나 바카린", "platform": "웨이브", "kind": "영화", "delta": "▲1", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_CK01_TCO000013399"}, {"rank": 10, "title": "신뢰", "meta": "10위 넷플릭스 ↗ ▼3 신뢰 스릴러 · 소피 터너 · 리스 코이로", "platform": "넷플릭스", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/82147580"}, {"rank": 11, "title": "스파이더맨: 브랜드 뉴 데이", "meta": "11위 넷플릭스 ↗ ▼3 스파이더맨: 브랜드 뉴 데이 SF · 톰 홀랜드 · 젠데이아", "platform": "넷플릭스", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/82647423"}, {"rank": 12, "title": "해리 포터와 비밀의 방", "meta": "12위 쿠팡플레이 ↗ ▲5 해리 포터와 비밀의 방 판타지 · 다니엘 래드클리프 · 루퍼트 그린트", "platform": "쿠팡플레이", "kind": "영화", "delta": "▲5", "is_new": false, "url": "https://www.coupangplay.com/content/e3a770bc-c40f-4637-90d7-188412a3ae76"}, {"rank": 13, "title": "오케이 마담2", "meta": "13위 넷플릭스 ↗ ▼2 오케이 마담2 코미디 · 엄정화 · 박성웅", "platform": "넷플릭스", "kind": "영화", "delta": "▼2", "is_new": false, "url": "https://www.netflix.com/kr/title/83193571"}, {"rank": 14, "title": "국보", "meta": "14위 웨이브 ↗ NEW 국보 드라마 · 요시자와 료 · 요코하마 류세이", "platform": "웨이브", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.wavve.com/player/movie?movieid=MV_MC01_MC000000241"}, {"rank": 15, "title": "나 홀로 집에 2", "meta": "15위 디즈니+ ↗ 나 홀로 집에 2 코미디", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-86cd0f62-cec4-4426-9e35-9f8263a550a6"}, {"rank": 16, "title": "해리 포터와 아즈카반의 죄수", "meta": "16위 쿠팡플레이 ↗ NEW 해리 포터와 아즈카반의 죄수 판타지 · 다니엘 래드클리프 · 루퍼트 그린트", "platform": "쿠팡플레이", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.coupangplay.com/content/e9916716-8d5b-4e27-a076-cc14d2ba4fa9"}, {"rank": 17, "title": "어벤져스: 엔드게임 앙코르", "meta": "17위 디즈니+ ↗ ▲1 어벤져스: 엔드게임 앙코르 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "▲1", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-28e07482-7213-4ce6-94ca-bd195963ca81"}, {"rank": 18, "title": "크로스", "meta": "18위 넷플릭스 ↗ NEW 크로스 코미디 · 황정민 · 염정아", "platform": "넷플릭스", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/81771382"}, {"rank": 19, "title": "인시디어스: 그들이 넘어왔다", "meta": "19위 넷플릭스 ↗ ▼3 인시디어스: 그들이 넘어왔다 호러 · 어밀리아 이브 · 브랜던 퍼레아", "platform": "넷플릭스", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/83052781"}, {"rank": 20, "title": "디스클로저 데이", "meta": "20위 쿠팡플레이 ↗ ▼8 디스클로저 데이 미스터리 · 에밀리 블런트 · 조쉬 오코너", "platform": "쿠팡플레이", "kind": "영화", "delta": "▼8", "is_new": false, "url": "https://www.coupangplay.com/content/50f175ab-cbd7-4ef1-952d-1de91f95f637"}]}, "netflix": {"name": "넷플릭스", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "크로스 2", "meta": "1위 넷플릭스 ↗ NEW 크로스 2 코미디 · 황정민 · 염정아", "platform": "넷플릭스", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/83074115"}, {"rank": 2, "title": "호프", "meta": "2위 넷플릭스 ↗ ▼1 호프 SF · 황정민 · 조인성", "platform": "넷플릭스", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/83253142"}, {"rank": 3, "title": "클리프 부스의 더 뻔뻔한 모험", "meta": "3위 넷플릭스 ↗ ▼1 클리프 부스의 더 뻔뻔한 모험 코미디 · 브래드 피트 · 엘리자베스 데비키", "platform": "넷플릭스", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/82054606"}, {"rank": 4, "title": "신뢰", "meta": "4위 넷플릭스 ↗ ▼1 신뢰 스릴러 · 소피 터너 · 리스 코이로", "platform": "넷플릭스", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/82147580"}, {"rank": 5, "title": "스파이더맨: 브랜드 뉴 데이", "meta": "5위 넷플릭스 ↗ ▼1 스파이더맨: 브랜드 뉴 데이 SF · 톰 홀랜드 · 젠데이아", "platform": "넷플릭스", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/82647423"}, {"rank": 6, "title": "오케이 마담2", "meta": "6위 넷플릭스 ↗ ▼1 오케이 마담2 코미디 · 엄정화 · 박성웅", "platform": "넷플릭스", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/83193571"}, {"rank": 7, "title": "크로스", "meta": "7위 넷플릭스 ↗ NEW 크로스 코미디 · 황정민 · 염정아", "platform": "넷플릭스", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/81771382"}, {"rank": 8, "title": "인시디어스: 그들이 넘어왔다", "meta": "8위 넷플릭스 ↗ ▼1 인시디어스: 그들이 넘어왔다 호러 · 어밀리아 이브 · 브랜던 퍼레아", "platform": "넷플릭스", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/83052781"}, {"rank": 9, "title": "기브 미 섬 슈가", "meta": "9위 넷플릭스 ↗ ▼3 기브 미 섬 슈가 영화 · 타라지 P. 헨슨 · 조이 배드애스", "platform": "넷플릭스", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/82087625"}, {"rank": 10, "title": "그린치", "meta": "10위 넷플릭스 ↗ NEW 그린치 가족 · 베네딕트 컴버배치 · 캐머런 실리", "platform": "넷플릭스", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/80996790"}]}, "tving": {"name": "티빙", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "암살자(들)", "meta": "1위 티빙 ↗ 암살자(들) 범죄 · 유해진 · 박해일", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381467"}, {"rank": 2, "title": "임영웅│아임히어로더스타디움2", "meta": "2위 티빙 ↗ 임영웅│아임히어로더스타디움2 공연 · 임영웅", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381434"}, {"rank": 3, "title": "오디세이 (부가영상 제공)", "meta": "3위 티빙 ↗ 오디세이 (부가영상 제공) 액션 · 맷 데이먼 · 톰 홀랜드", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381348"}, {"rank": 4, "title": "슬픈열대", "meta": "4위 티빙 ↗ 슬픈열대 액션 · 이신영 · 박유림", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381437"}, {"rank": 5, "title": "모자 쓴 고양이", "meta": "5위 티빙 ↗ 모자 쓴 고양이 애니메이션 · 빌 헤이더 · 퀸타 브런슨", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381428"}, {"rank": 6, "title": "미트 페어런츠 4", "meta": "6위 티빙 ↗ 미트 페어런츠 4 코미디 · 로버트 드 니로 · 벤 스틸러", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381466"}, {"rank": 7, "title": "듄", "meta": "7위 티빙 ↗ 듄 SF · 티모시 샬라메 · 레베카 퍼거슨", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000380399"}, {"rank": 8, "title": "듄: 파트 2", "meta": "8위 티빙 ↗ 듄: 파트 2 SF · 티모시 샬라메 · 레베카 퍼거슨", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000380400"}, {"rank": 9, "title": "마더 메리", "meta": "9위 티빙 ↗ 마더 메리 드라마 · 앤 해서웨이 · 미카엘라 코엘", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381436"}, {"rank": 10, "title": "여전히 찬란하게", "meta": "10위 티빙 ↗ 여전히 찬란하게 드라마 · 김혜자 · 박서경", "platform": "티빙", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000381435"}]}, "coupang": {"name": "쿠팡플레이", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "듄: 파트 2", "meta": "1위 티빙 ↗ 듄: 파트 2 액션 · 티모시 샬라메 · 젠데이아 콜먼", "platform": "쿠팡플레이", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000380400"}, {"rank": 2, "title": "해리 포터와 마법사의 돌", "meta": "2위 쿠팡플레이 ↗ ▲1 해리 포터와 마법사의 돌 판타지 · 애러벨라 스탠턴 · 도미닉 매클로플린", "platform": "쿠팡플레이", "kind": "영화", "delta": "▲1", "is_new": false, "url": "https://www.coupangplay.com/content/293a008a-f717-4110-84ec-5dd33c916ee6"}, {"rank": 3, "title": "슬픈 열대", "meta": "3위 티빙 ↗ ▼1 슬픈 열대 액션 · 이신영 · 박유림", "platform": "쿠팡플레이", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.tving.com/contents/M000381437"}, {"rank": 4, "title": "해리 포터와 비밀의 방", "meta": "4위 쿠팡플레이 ↗ ▲1 해리 포터와 비밀의 방 판타지 · 다니엘 래드클리프 · 루퍼트 그린트", "platform": "쿠팡플레이", "kind": "영화", "delta": "▲1", "is_new": false, "url": "https://www.coupangplay.com/content/e3a770bc-c40f-4637-90d7-188412a3ae76"}, {"rank": 5, "title": "해리 포터와 아즈카반의 죄수", "meta": "5위 쿠팡플레이 ↗ ▲2 해리 포터와 아즈카반의 죄수 판타지 · 다니엘 래드클리프 · 루퍼트 그린트", "platform": "쿠팡플레이", "kind": "영화", "delta": "▲2", "is_new": false, "url": "https://www.coupangplay.com/content/e9916716-8d5b-4e27-a076-cc14d2ba4fa9"}, {"rank": 6, "title": "디스클로저 데이", "meta": "6위 쿠팡플레이 ↗ ▼2 디스클로저 데이 미스터리 · 에밀리 블런트 · 조쉬 오코너", "platform": "쿠팡플레이", "kind": "영화", "delta": "▼2", "is_new": false, "url": "https://www.coupangplay.com/content/50f175ab-cbd7-4ef1-952d-1de91f95f637"}, {"rank": 7, "title": "군체", "meta": "7위 쿠팡플레이 ↗ ▼1 군체 액션 · 전지현 · 구교환", "platform": "쿠팡플레이", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.coupangplay.com/content/0a66d933-0c7a-4279-8271-fc4718ca5157"}, {"rank": 8, "title": "해리 포터와 불의 잔", "meta": "8위 쿠팡플레이 ↗ 해리 포터와 불의 잔 판타지 · 다니엘 래드클리프 · 루퍼트 그린트", "platform": "쿠팡플레이", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.coupangplay.com/content/918de384-1961-4b86-837c-775f49d12c27"}, {"rank": 9, "title": "듄", "meta": "9위 티빙 ↗ 듄 SF · 티모시 샬라메 · 레베카 퍼거슨", "platform": "쿠팡플레이", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/M000380399"}, {"rank": 10, "title": "해리 포터와 불사조 기사단", "meta": "10위 쿠팡플레이 ↗ ▲1 해리 포터와 불사조 기사단 판타지 · 다니엘 래드클리프 · 루퍼트 그린트", "platform": "쿠팡플레이", "kind": "영화", "delta": "▲1", "is_new": false, "url": "https://www.coupangplay.com/content/ab6ef342-30d1-43db-adeb-84bf8dbe9d6f"}]}, "disney": {"name": "디즈니+", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "나 홀로 집에", "meta": "1위 디즈니+ ↗ 나 홀로 집에 코미디", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-45e4a68f-d9df-45f7-8e81-01b4ca5524e9"}, {"rank": 2, "title": "나 홀로 집에 2", "meta": "2위 디즈니+ ↗ 나 홀로 집에 2 코미디", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-86cd0f62-cec4-4426-9e35-9f8263a550a6"}, {"rank": 3, "title": "어벤져스: 엔드게임 앙코르", "meta": "3위 디즈니+ ↗ 어벤져스: 엔드게임 앙코르 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-28e07482-7213-4ce6-94ca-bd195963ca81"}, {"rank": 4, "title": "어벤져스: 인피니티 워", "meta": "4위 디즈니+ ↗ 어벤져스: 인피니티 워 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-9a136e06-852a-41bf-b71d-fa061cb43225"}, {"rank": 5, "title": "어벤져스", "meta": "5위 디즈니+ ↗ ▲2 어벤져스 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "▲2", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-d2ab699b-67da-4906-a7a4-5bc542c953cf"}, {"rank": 6, "title": "어벤져스: 엔드게임", "meta": "6위 디즈니+ ↗ ▲3 어벤져스: 엔드게임 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "▲3", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-b39aa962-be56-4b09-a536-98617031717f"}, {"rank": 7, "title": "썬더볼츠*", "meta": "7위 디즈니+ ↗ ▼2 썬더볼츠* 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "▼2", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-f51dce23-7d8f-490a-9f0c-be1b5432c2a9"}, {"rank": 8, "title": "샹치와 텐 링즈의 전설", "meta": "8위 디즈니+ ↗ 샹치와 텐 링즈의 전설 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-92243dd0-bcfe-4365-ae76-1fa3cf1a2ab9"}, {"rank": 9, "title": "판타스틱 4: 새로운 출발", "meta": "9위 디즈니+ ↗ ▼3 판타스틱 4: 새로운 출발 슈퍼 히어로", "platform": "디즈니+", "kind": "영화", "delta": "▼3", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-2142a7a9-4c49-438d-a492-296c4e08b714"}, {"rank": 10, "title": "나 홀로 집에 3", "meta": "10위 디즈니+ ↗ NEW 나 홀로 집에 3 코미디", "platform": "디즈니+", "kind": "영화", "delta": "NEW", "is_new": true, "url": "https://www.disneyplus.com/ko-kr/browse/entity-beacfe9b-79fb-495e-8860-b1ed3f4f56fe"}]}, "wavve": {"name": "웨이브", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "드라큘라: 러브테일", "meta": "1위 웨이브 ↗ 드라큘라: 러브테일 영화 · 케일럽 랜드리 존스 · 조이 블루", "platform": "웨이브", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_LX01_LX0000001314"}, {"rank": 2, "title": "엘리베이션", "meta": "2위 웨이브 ↗ 엘리베이션 영화 · 안소니 마키 · 모레나 바카린", "platform": "웨이브", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_CK01_TCO000013399"}, {"rank": 3, "title": "국보", "meta": "3위 웨이브 ↗ ▲1 국보 드라마 · 요시자와 료 · 요코하마 류세이", "platform": "웨이브", "kind": "영화", "delta": "▲1", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_MC01_MC000000241"}, {"rank": 4, "title": "살인자 리포트", "meta": "4위 웨이브 ↗ ▼1 살인자 리포트 영화 · 조여정 · 정성일", "platform": "웨이브", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_C901_SG0000188236"}, {"rank": 5, "title": "스즈메의 문단속", "meta": "5위 웨이브 ↗ 스즈메의 문단속 영화 · 하라 나노카 · 마츠무라 호쿠토", "platform": "웨이브", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_MC01_MC000000069"}, {"rank": 6, "title": "너의 이름은.", "meta": "6위 웨이브 ↗ 너의 이름은. 영화 · 카미키 류노스케 · 카미시라이시 모네", "platform": "웨이브", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_MC01_MC000000036"}, {"rank": 7, "title": "포풍추영", "meta": "7위 웨이브 ↗ ▲3 포풍추영 영화 · 성룡 · 양가휘", "platform": "웨이브", "kind": "영화", "delta": "▲3", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_C901_SG0000193480"}, {"rank": 8, "title": "히포 어택: 헝그리", "meta": "8위 웨이브 ↗ ▼1 히포 어택: 헝그리 영화 · 매디슨 대번포트 · 조아큄 드 알메이다", "platform": "웨이브", "kind": "영화", "delta": "▼1", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_CK01_TCO000013410"}, {"rank": 9, "title": "비광", "meta": "9위 티빙 ↗ ▲2 비광 영화 · 류승룡 · 하지원", "platform": "웨이브", "kind": "영화", "delta": "▲2", "is_new": false, "url": "https://www.tving.com/contents/M000380994"}, {"rank": 10, "title": "가족여행", "meta": "10위 웨이브 ↗ ▼2 가족여행 영화 · 이휘향 · 서영희", "platform": "웨이브", "kind": "영화", "delta": "▼2", "is_new": false, "url": "https://www.wavve.com/player/movie?movieid=MV_EM01_EM000000369"}]}, "apple": {"name": "애플TV+", "source": "movienote.kr", "date": "2026.12.26", "items": [{"rank": 1, "title": "워리어 키드", "meta": "Apple TV+ 영화 TOP", "platform": "애플TV+", "kind": "영화", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EC%9B%8C%EB%A6%AC%EC%96%B4%20%ED%82%A4%EB%93%9C"}, {"rank": 2, "title": "F1 더 무비", "meta": "Apple TV+ 영화 TOP", "platform": "애플TV+", "kind": "영화", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=F1%20%EB%8D%94%20%EB%AC%B4%EB%B9%84"}, {"rank": 3, "title": "찰리 브라운의 크리스마스", "meta": "Apple TV+ 영화 TOP", "platform": "애플TV+", "kind": "영화", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EC%B0%B0%EB%A6%AC%20%EB%B8%8C%EB%9D%BC%EC%9A%B4%EC%9D%98%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4"}, {"rank": 4, "title": "스누피 스페셜: 크리스마스까지 12일", "meta": "Apple TV+ 영화 TOP", "platform": "애플TV+", "kind": "영화", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EC%8A%A4%EB%88%84%ED%94%BC%20%EC%8A%A4%ED%8E%98%EC%85%9C%3A%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%EA%B9%8C%EC%A7%80%2012%EC%9D%BC"}, {"rank": 5, "title": "메이데이", "meta": "Apple TV+ 영화 TOP", "platform": "애플TV+", "kind": "영화", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EB%A9%94%EC%9D%B4%EB%8D%B0%EC%9D%B4"}]}, "watcha": {"name": "왓챠", "source": "키노라이츠 기준", "date": "2026.10.10", "items": [{"rank": 1, "title": "나 혼자 산다", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%82%98%20%ED%98%BC%EC%9E%90%20%EC%82%B0%EB%8B%A4"}, {"rank": 2, "title": "옵세션", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%98%B5%EC%84%B8%EC%85%98"}, {"rank": 3, "title": "타짜", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%ED%83%80%EC%A7%9C"}, {"rank": 4, "title": "군체", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EA%B5%B0%EC%B2%B4"}, {"rank": 5, "title": "왕과 사는 남자", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%99%95%EA%B3%BC%20%EC%82%AC%EB%8A%94%20%EB%82%A8%EC%9E%90"}, {"rank": 6, "title": "경주기행", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EA%B2%BD%EC%A3%BC%EA%B8%B0%ED%96%89"}, {"rank": 7, "title": "반딧불이의 혼례", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%B0%98%EB%94%A7%EB%B6%88%EC%9D%B4%EC%9D%98%20%ED%98%BC%EB%A1%80"}, {"rank": 8, "title": "노크 노크", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%85%B8%ED%81%AC%20%EB%85%B8%ED%81%AC"}, {"rank": 9, "title": "원초적 본능", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%9B%90%EC%B4%88%EC%A0%81%20%EB%B3%B8%EB%8A%A5"}, {"rank": 10, "title": "팅커 테일러 솔저 스파이", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%ED%8C%85%EC%BB%A4%20%ED%85%8C%EC%9D%BC%EB%9F%AC%20%EC%86%94%EC%A0%80%20%EC%8A%A4%ED%8C%8C%EC%9D%B4"}, {"rank": 11, "title": "사진의 얼굴", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%82%AC%EC%A7%84%EC%9D%98%20%EC%96%BC%EA%B5%B4"}, {"rank": 12, "title": "논스톱", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%85%BC%EC%8A%A4%ED%86%B1"}]}, "boxoffice": {"name": "극장", "source": "movienote.kr", "date": "2026.12.26", "items": [{"rank": 1, "title": "어벤져스: 둠스데이", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EC%96%B4%EB%B2%A4%EC%A0%B8%EC%8A%A4%3A%20%EB%91%A0%EC%8A%A4%EB%8D%B0%EC%9D%B4", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EC%96%B4%EB%B2%A4%EC%A0%B8%EC%8A%A4%3A%20%EB%91%A0%EC%8A%A4%EB%8D%B0%EC%9D%B4", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EC%96%B4%EB%B2%A4%EC%A0%B8%EC%8A%A4%3A%20%EB%91%A0%EC%8A%A4%EB%8D%B0%EC%9D%B4", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EC%96%B4%EB%B2%A4%EC%A0%B8%EC%8A%A4%3A%20%EB%91%A0%EC%8A%A4%EB%8D%B0%EC%9D%B4"}}, {"rank": 2, "title": "듄: 파트 3", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EB%93%84%3A%20%ED%8C%8C%ED%8A%B8%203", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EB%93%84%3A%20%ED%8C%8C%ED%8A%B8%203", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EB%93%84%3A%20%ED%8C%8C%ED%8A%B8%203", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EB%93%84%3A%20%ED%8C%8C%ED%8A%B8%203"}}, {"rank": 3, "title": "극장판 짱구는 못말려: 기기괴괴! 나의 요괴 바캉스", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%A7%B1%EA%B5%AC%EB%8A%94%20%EB%AA%BB%EB%A7%90%EB%A0%A4%3A%20%EA%B8%B0%EA%B8%B0%EA%B4%B4%EA%B4%B4%21%20%EB%82%98%EC%9D%98%20%EC%9A%94%EA%B4%B4%20%EB%B0%94%EC%BA%89%EC%8A%A4", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%A7%B1%EA%B5%AC%EB%8A%94%20%EB%AA%BB%EB%A7%90%EB%A0%A4%3A%20%EA%B8%B0%EA%B8%B0%EA%B4%B4%EA%B4%B4%21%20%EB%82%98%EC%9D%98%20%EC%9A%94%EA%B4%B4%20%EB%B0%94%EC%BA%89%EC%8A%A4", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%A7%B1%EA%B5%AC%EB%8A%94%20%EB%AA%BB%EB%A7%90%EB%A0%A4%3A%20%EA%B8%B0%EA%B8%B0%EA%B4%B4%EA%B4%B4%21%20%EB%82%98%EC%9D%98%20%EC%9A%94%EA%B4%B4%20%EB%B0%94%EC%BA%89%EC%8A%A4", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%A7%B1%EA%B5%AC%EB%8A%94%20%EB%AA%BB%EB%A7%90%EB%A0%A4%3A%20%EA%B8%B0%EA%B8%B0%EA%B4%B4%EA%B4%B4%21%20%EB%82%98%EC%9D%98%20%EC%9A%94%EA%B4%B4%20%EB%B0%94%EC%BA%89%EC%8A%A4"}}, {"rank": 4, "title": "앵그리버드 3: 버드 아일랜드를 지켜라!", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EC%95%B5%EA%B7%B8%EB%A6%AC%EB%B2%84%EB%93%9C%203%3A%20%EB%B2%84%EB%93%9C%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EB%A5%BC%20%EC%A7%80%EC%BC%9C%EB%9D%BC%21", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EC%95%B5%EA%B7%B8%EB%A6%AC%EB%B2%84%EB%93%9C%203%3A%20%EB%B2%84%EB%93%9C%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EB%A5%BC%20%EC%A7%80%EC%BC%9C%EB%9D%BC%21", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EC%95%B5%EA%B7%B8%EB%A6%AC%EB%B2%84%EB%93%9C%203%3A%20%EB%B2%84%EB%93%9C%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EB%A5%BC%20%EC%A7%80%EC%BC%9C%EB%9D%BC%21", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EC%95%B5%EA%B7%B8%EB%A6%AC%EB%B2%84%EB%93%9C%203%3A%20%EB%B2%84%EB%93%9C%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EB%A5%BC%20%EC%A7%80%EC%BC%9C%EB%9D%BC%21"}}, {"rank": 5, "title": "극장판 치이카와: 인어 섬의 비밀", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%B9%98%EC%9D%B4%EC%B9%B4%EC%99%80%3A%20%EC%9D%B8%EC%96%B4%20%EC%84%AC%EC%9D%98%20%EB%B9%84%EB%B0%80", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%B9%98%EC%9D%B4%EC%B9%B4%EC%99%80%3A%20%EC%9D%B8%EC%96%B4%20%EC%84%AC%EC%9D%98%20%EB%B9%84%EB%B0%80", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%B9%98%EC%9D%B4%EC%B9%B4%EC%99%80%3A%20%EC%9D%B8%EC%96%B4%20%EC%84%AC%EC%9D%98%20%EB%B9%84%EB%B0%80", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EA%B7%B9%EC%9E%A5%ED%8C%90%20%EC%B9%98%EC%9D%B4%EC%B9%B4%EC%99%80%3A%20%EC%9D%B8%EC%96%B4%20%EC%84%AC%EC%9D%98%20%EB%B9%84%EB%B0%80"}}, {"rank": 6, "title": "러브 액츄얼리", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EB%9F%AC%EB%B8%8C%20%EC%95%A1%EC%B8%84%EC%96%BC%EB%A6%AC", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EB%9F%AC%EB%B8%8C%20%EC%95%A1%EC%B8%84%EC%96%BC%EB%A6%AC", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EB%9F%AC%EB%B8%8C%20%EC%95%A1%EC%B8%84%EC%96%BC%EB%A6%AC", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EB%9F%AC%EB%B8%8C%20%EC%95%A1%EC%B8%84%EC%96%BC%EB%A6%AC"}}, {"rank": 7, "title": "실연당한 사람들을 위한 일곱 시 조찬모임", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EC%8B%A4%EC%97%B0%EB%8B%B9%ED%95%9C%20%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%84%20%EC%9C%84%ED%95%9C%20%EC%9D%BC%EA%B3%B1%20%EC%8B%9C%20%EC%A1%B0%EC%B0%AC%EB%AA%A8%EC%9E%84", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EC%8B%A4%EC%97%B0%EB%8B%B9%ED%95%9C%20%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%84%20%EC%9C%84%ED%95%9C%20%EC%9D%BC%EA%B3%B1%20%EC%8B%9C%20%EC%A1%B0%EC%B0%AC%EB%AA%A8%EC%9E%84", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EC%8B%A4%EC%97%B0%EB%8B%B9%ED%95%9C%20%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%84%20%EC%9C%84%ED%95%9C%20%EC%9D%BC%EA%B3%B1%20%EC%8B%9C%20%EC%A1%B0%EC%B0%AC%EB%AA%A8%EC%9E%84", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EC%8B%A4%EC%97%B0%EB%8B%B9%ED%95%9C%20%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%84%20%EC%9C%84%ED%95%9C%20%EC%9D%BC%EA%B3%B1%20%EC%8B%9C%20%EC%A1%B0%EC%B0%AC%EB%AA%A8%EC%9E%84"}}, {"rank": 8, "title": "아기상어 크리스마스 스페셜: 산타 선발 대회", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EC%95%84%EA%B8%B0%EC%83%81%EC%96%B4%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EC%8A%A4%ED%8E%98%EC%85%9C%3A%20%EC%82%B0%ED%83%80%20%EC%84%A0%EB%B0%9C%20%EB%8C%80%ED%9A%8C", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EC%95%84%EA%B8%B0%EC%83%81%EC%96%B4%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EC%8A%A4%ED%8E%98%EC%85%9C%3A%20%EC%82%B0%ED%83%80%20%EC%84%A0%EB%B0%9C%20%EB%8C%80%ED%9A%8C", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EC%95%84%EA%B8%B0%EC%83%81%EC%96%B4%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EC%8A%A4%ED%8E%98%EC%85%9C%3A%20%EC%82%B0%ED%83%80%20%EC%84%A0%EB%B0%9C%20%EB%8C%80%ED%9A%8C", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EC%95%84%EA%B8%B0%EC%83%81%EC%96%B4%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EC%8A%A4%ED%8E%98%EC%85%9C%3A%20%EC%82%B0%ED%83%80%20%EC%84%A0%EB%B0%9C%20%EB%8C%80%ED%9A%8C"}}, {"rank": 9, "title": "폭설", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%ED%8F%AD%EC%84%A4", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%ED%8F%AD%EC%84%A4", "메가박스": "https://www.megabox.co.kr/movie?searchText=%ED%8F%AD%EC%84%A4", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%ED%8F%AD%EC%84%A4"}}, {"rank": 10, "title": "뽀로로 극장판 하늘도시 대모험", "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마", "platform": "극장", "kind": "영화", "delta": "", "is_new": false, "url": "https://www.cgv.co.kr/search/?query=%EB%BD%80%EB%A1%9C%EB%A1%9C%20%EA%B7%B9%EC%9E%A5%ED%8C%90%20%ED%95%98%EB%8A%98%EB%8F%84%EC%8B%9C%20%EB%8C%80%EB%AA%A8%ED%97%98", "theater_links": {"CGV": "https://www.cgv.co.kr/search/?query=%EB%BD%80%EB%A1%9C%EB%A1%9C%20%EA%B7%B9%EC%9E%A5%ED%8C%90%20%ED%95%98%EB%8A%98%EB%8F%84%EC%8B%9C%20%EB%8C%80%EB%AA%A8%ED%97%98", "메가박스": "https://www.megabox.co.kr/movie?searchText=%EB%BD%80%EB%A1%9C%EB%A1%9C%20%EA%B7%B9%EC%9E%A5%ED%8C%90%20%ED%95%98%EB%8A%98%EB%8F%84%EC%8B%9C%20%EB%8C%80%EB%AA%A8%ED%97%98", "롯데시네마": "https://www.lottecinema.co.kr/NLCHS/Movie/Search?searchText=%EB%BD%80%EB%A1%9C%EB%A1%9C%20%EA%B7%B9%EC%9E%A5%ED%8C%90%20%ED%95%98%EB%8A%98%EB%8F%84%EC%8B%9C%20%EB%8C%80%EB%AA%A8%ED%97%98"}}]}}, "series": {"total": {"name": "통합", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "천천히 강렬하게", "meta": "1위 넷플릭스 ↗ 천천히 강렬하게 드라마 · 송혜교 · 공유", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.netflix.com/kr/title/81987919"}, {"rank": 2, "title": "두번째 시그널", "meta": "2위 티빙 ↗ 두번째 시그널 범죄 스릴러 · 김혜수 · 이제훈", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/P001794652"}, {"rank": 3, "title": "가족계획", "meta": "3위 쿠팡플레이 ↗ 가족계획 액션 · 배두나 · 백윤식", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.coupangplay.com/content/0f6eb96f-79c9-4d4d-b7c0-c9ec19c40f25"}, {"rank": 4, "title": "너의 그라운드", "meta": "4위 티빙 ↗ NEW 너의 그라운드 드라마 · 한효주 · 공명", "platform": "티빙", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.tving.com/contents/P001795485"}, {"rank": 5, "title": "크래시 시즌 2", "meta": "5위 디즈니+ ↗ 크래시 시즌 2 한국", "platform": "디즈니+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-7f6feed2-3bd7-4a4c-9c17-a615e18b2ce5"}, {"rank": 6, "title": "대리수능", "meta": "6위 티빙 ↗ 대리수능 공포 · 차강윤 · 배현성", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/P001793411"}, {"rank": 7, "title": "기프트", "meta": "7위 넷플릭스 ↗ ▲1 기프트 드라마 · 김우빈 · 서은수", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▲1", "is_new": false, "url": "https://www.netflix.com/kr/title/83132023"}, {"rank": 8, "title": "스마일 클리닉", "meta": "8위 쿠팡플레이 ↗ ▼1 스마일 클리닉 시트콤 · 이수지 · 김원훈", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.coupangplay.com/content/924af1e5-ca77-418a-afa2-f84ec7c45b1e"}, {"rank": 9, "title": "욕망의 덫", "meta": "9위 웨이브 ↗ ▼5 욕망의 덫 드라마 · 장서희 · 전혜원", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼5", "is_new": false, "url": "https://www.wavve.com/player/vod.html?programid=K02_T2026-0209"}, {"rank": 10, "title": "나인 투 식스", "meta": "10위 넷플릭스 ↗ ▲4 나인 투 식스 로맨틱한 드라마 · 박민영 · 육성재", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▲4", "is_new": false, "url": "https://www.netflix.com/kr/title/83373836"}, {"rank": 11, "title": "신의 구슬", "meta": "11위 쿠팡플레이 ↗ ▼1 신의 구슬 사극 · 안보현 · 이성민", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.coupangplay.com/content/c0049b62-77fb-41d5-b7bd-a4cfe7cf1a79"}, {"rank": 12, "title": "굿파트너", "meta": "12위 넷플릭스 ↗ ▼1 굿파트너 드라마 · 장나라 · 김혜윤", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/81784491"}, {"rank": 13, "title": "가족관계증명서", "meta": "13위 티빙 ↗ ▼4 가족관계증명서 막장 · 박세영 · 한고은", "platform": "티빙", "kind": "드라마·TV", "delta": "▼4", "is_new": false, "url": "https://www.tving.com/contents/P001789076"}, {"rank": 14, "title": "에밀리, 파리에 가다", "meta": "14위 넷플릭스 ↗ NEW 에밀리, 파리에 가다 로맨틱한 드라마 · 릴리 콜린스 · 필리핀 르루아볼리외", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/81037371"}, {"rank": 15, "title": "사랑이 온다", "meta": "15위 쿠팡플레이 ↗ ▼2 사랑이 온다 로맨스 · 하석진 · 안희연", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼2", "is_new": false, "url": "https://www.coupangplay.com/content/697f5c80-d33d-47d4-9a1f-3366e1f1e58d"}, {"rank": 16, "title": "재혼황후", "meta": "16위 디즈니+ ↗ 재혼황후 드라마", "platform": "디즈니+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-b02d61cd-3aab-4412-b33d-3512712a91f0"}, {"rank": 17, "title": "시그널", "meta": "17위 넷플릭스 ↗ 시그널 타임슬립 · 이제훈 · 김혜수", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.netflix.com/kr/title/80987077"}, {"rank": 18, "title": "100일의 거짓말", "meta": "18위 넷플릭스 ↗ ▲1 100일의 거짓말 로맨스 · 김유정 · 박진영", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▲1", "is_new": false, "url": "https://www.netflix.com/kr/title/82682433"}, {"rank": 19, "title": "직장인들", "meta": "19위 쿠팡플레이 ↗ ▼4 직장인들 코미디 · 신동엽 · 김민교", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼4", "is_new": false, "url": "https://www.coupangplay.com/content/d2b06b64-60ca-4b06-a2bc-004006d47402"}, {"rank": 20, "title": "푸른길", "meta": "20위 넷플릭스 ↗ 푸른길 스릴러 · 손석구 · 나가야마 에이타", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.netflix.com/kr/title/81941626"}]}, "netflix": {"name": "넷플릭스", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "천천히 강렬하게", "meta": "1위 넷플릭스 ↗ 천천히 강렬하게 드라마 · 송혜교 · 공유", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.netflix.com/kr/title/81987919"}, {"rank": 2, "title": "기프트", "meta": "2위 넷플릭스 ↗ ▲1 기프트 드라마 · 김우빈 · 서은수", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▲1", "is_new": false, "url": "https://www.netflix.com/kr/title/83132023"}, {"rank": 3, "title": "언노운", "meta": "3위 넷플릭스 ↗ ▲1 언노운 메디컬 · 규현 · 유성호", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▲1", "is_new": false, "url": "https://www.netflix.com/kr/title/84258040"}, {"rank": 4, "title": "나인 투 식스", "meta": "4위 넷플릭스 ↗ ▲2 나인 투 식스 로맨틱한 드라마 · 박민영 · 육성재", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▲2", "is_new": false, "url": "https://www.netflix.com/kr/title/83373836"}, {"rank": 5, "title": "굿파트너", "meta": "5위 넷플릭스 ↗ 굿파트너 드라마 · 장나라 · 김혜윤", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.netflix.com/kr/title/81784491"}, {"rank": 6, "title": "에밀리, 파리에 가다", "meta": "6위 넷플릭스 ↗ NEW 에밀리, 파리에 가다 로맨틱한 드라마 · 릴리 콜린스 · 필리핀 르루아볼리외", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/81037371"}, {"rank": 7, "title": "나는 솔로", "meta": "7위 넷플릭스 ↗ ▼5 나는 솔로 시리즈 · 데프콘 · 송해나", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▼5", "is_new": false, "url": "https://www.netflix.com/kr/title/81551819"}, {"rank": 8, "title": "100일의 거짓말", "meta": "8위 넷플릭스 ↗ ▼1 100일의 거짓말 로맨틱한 드라마 · 김유정 · 박진영", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/82682433"}, {"rank": 9, "title": "나는 SOLO, 그 후 사랑은 계속된다", "meta": "9위 넷플릭스 ↗ NEW 나는 SOLO, 그 후 사랑은 계속된다 예능 · 데프콘 · 박경리", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.netflix.com/kr/title/81631110"}, {"rank": 10, "title": "푸른길", "meta": "10위 넷플릭스 ↗ ▼1 푸른길 스릴러 · 손석구 · 나가야마 에이타", "platform": "넷플릭스", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/81941626"}]}, "tving": {"name": "티빙", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "두번째 시그널", "meta": "1위 티빙 ↗ 두번째 시그널 범죄 스릴러 · 김혜수 · 이제훈", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/P001794652"}, {"rank": 2, "title": "대리수능", "meta": "2위 티빙 ↗ 대리수능 공포 · 차강윤 · 배현성", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/P001793411"}, {"rank": 3, "title": "너의 그라운드", "meta": "3위 티빙 ↗ NEW 너의 그라운드 로맨스 · 한효주 · 공명", "platform": "티빙", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.tving.com/contents/P001795485"}, {"rank": 4, "title": "시그널", "meta": "4위 넷플릭스 ↗ 시그널 타임슬립 · 이제훈 · 김혜수", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.netflix.com/kr/title/80987077"}, {"rank": 5, "title": "100일의 거짓말", "meta": "5위 넷플릭스 ↗ ▲1 100일의 거짓말 로맨스 · 김유정 · 박진영", "platform": "티빙", "kind": "드라마·TV", "delta": "▲1", "is_new": false, "url": "https://www.netflix.com/kr/title/82682433"}, {"rank": 6, "title": "기프트", "meta": "6위 넷플릭스 ↗ ▼3 기프트 청춘(성장) · 김우빈 · 서은수", "platform": "티빙", "kind": "드라마·TV", "delta": "▼3", "is_new": false, "url": "https://www.netflix.com/kr/title/83132023"}, {"rank": 7, "title": "어정요", "meta": "7위 티빙 ↗ 어정요 로맨스 · 진철원 · 오근언", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/P001795868"}, {"rank": 8, "title": "야구골두", "meta": "8위 티빙 ↗ ▼3 야구골두 로맨스 · 송위룡 · 장정의", "platform": "티빙", "kind": "드라마·TV", "delta": "▼3", "is_new": false, "url": "https://www.tving.com/contents/P001795583"}, {"rank": 9, "title": "상공주", "meta": "9위 티빙 ↗ 상공주 로맨스 · 리윈루이 · 멍쯔이", "platform": "티빙", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.tving.com/contents/P001795124"}, {"rank": 10, "title": "절월량: 달을 만났을 때", "meta": "10위 티빙 ↗ ▼2 절월량: 달을 만났을 때 로맨스 · 노욱효 · 임일", "platform": "티빙", "kind": "드라마·TV", "delta": "▼2", "is_new": false, "url": "https://www.tving.com/contents/P001795008"}]}, "coupang": {"name": "쿠팡플레이", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "가족계획", "meta": "1위 쿠팡플레이 ↗ 가족계획 액션 · 배두나 · 백윤식", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.coupangplay.com/content/0f6eb96f-79c9-4d4d-b7c0-c9ec19c40f25"}, {"rank": 2, "title": "스마일 클리닉", "meta": "2위 쿠팡플레이 ↗ 스마일 클리닉 시트콤 · 이수지 · 김원훈", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.coupangplay.com/content/924af1e5-ca77-418a-afa2-f84ec7c45b1e"}, {"rank": 3, "title": "신의 구슬", "meta": "3위 쿠팡플레이 ↗ 신의 구슬 사극 · 안보현 · 이성민", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.coupangplay.com/content/c0049b62-77fb-41d5-b7bd-a4cfe7cf1a79"}, {"rank": 4, "title": "해리 포터와 마법사의 돌", "meta": "4위 쿠팡플레이 ↗ NEW 해리 포터와 마법사의 돌 판타지 · 애러벨라 스탠턴 · 도미닉 매클로플린", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.coupangplay.com/content/293a008a-f717-4110-84ec-5dd33c916ee6"}, {"rank": 5, "title": "사랑이 온다", "meta": "5위 쿠팡플레이 ↗ ▼1 사랑이 온다 로맨스 · 하석진 · 안희연", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.coupangplay.com/content/697f5c80-d33d-47d4-9a1f-3366e1f1e58d"}, {"rank": 6, "title": "직장인들", "meta": "6위 쿠팡플레이 ↗ ▼1 직장인들 코미디 · 신동엽 · 김민교", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.coupangplay.com/content/d2b06b64-60ca-4b06-a2bc-004006d47402"}, {"rank": 7, "title": "SNL 코리아 - 스마일 클리닉 몰아보기", "meta": "7위 쿠팡플레이 ↗ ▼1 SNL 코리아 - 스마일 클리닉 몰아보기 시트콤 · 이수지 · 김원훈", "platform": "쿠팡플레이", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.coupangplay.com/content/e8e04f8b-6b4b-43ca-ba33-e84810b267eb"}]}, "disney": {"name": "디즈니+", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "크래시 시즌 2", "meta": "1위 디즈니+ ↗ 크래시 시즌 2 한국", "platform": "디즈니+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-7f6feed2-3bd7-4a4c-9c17-a615e18b2ce5"}, {"rank": 2, "title": "쥬얼스타 캐치! 티니핑 시즌 7", "meta": "2위 디즈니+ ↗ 쥬얼스타 캐치! 티니핑 시즌 7 애니메이션", "platform": "디즈니+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-d5413ef2-3233-4bf8-8d3c-2cfa8a0653e1"}, {"rank": 3, "title": "재혼황후", "meta": "3위 디즈니+ ↗ 재혼황후 드라마", "platform": "디즈니+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-b02d61cd-3aab-4412-b33d-3512712a91f0"}, {"rank": 4, "title": "티처스3 : 재수전쟁 시즌 3", "meta": "4위 디즈니+ ↗ ▲3 티처스3 : 재수전쟁 시즌 3 리얼리티", "platform": "디즈니+", "kind": "드라마·TV", "delta": "▲3", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-9518d3eb-33fc-4e3c-afc3-7528a6a60cd2"}, {"rank": 5, "title": "로키 시즌 2", "meta": "5위 디즈니+ ↗ ▼1 로키 시즌 2 슈퍼 히어로", "platform": "디즈니+", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-8f8c5cbb-e5ba-4285-9e2c-86abcac9fd50"}, {"rank": 6, "title": "강매강", "meta": "6위 디즈니+ ↗ ▼1 강매강 코미디", "platform": "디즈니+", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-91d27a50-be0d-4d3c-834b-a636deafff3c"}, {"rank": 7, "title": "라이어", "meta": "7위 디즈니+ ↗ ▼1 라이어 드라마 · 유연석 · 서현진", "platform": "디즈니+", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-0facd8bd-5d72-40a3-bdf9-de81110d6462"}, {"rank": 8, "title": "비전퀘스트", "meta": "8위 디즈니+ ↗ 비전퀘스트 드라마", "platform": "디즈니+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-8744ec55-8d14-4631-99b4-c889a2d6013f"}, {"rank": 9, "title": "메리 베리 러브", "meta": "9위 디즈니+ ↗ ▲1 메리 베리 러브 드라마", "platform": "디즈니+", "kind": "드라마·TV", "delta": "▲1", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-dfa34bdf-143d-4053-aec9-ab38496249de"}, {"rank": 10, "title": "키드냅 게임", "meta": "10위 디즈니+ ↗ ▼1 키드냅 게임 스릴러", "platform": "디즈니+", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-a352fea9-f0f3-44dd-bd0c-9aa2e2f7ffbf"}]}, "wavve": {"name": "웨이브", "source": "ott.raondr.com", "date": "2026.12.26", "items": [{"rank": 1, "title": "너의 그라운드", "meta": "1위 티빙 ↗ NEW 너의 그라운드 드라마 · 한효주 · 공명", "platform": "웨이브", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.tving.com/contents/P001795485"}, {"rank": 2, "title": "욕망의 덫", "meta": "2위 웨이브 ↗ ▼1 욕망의 덫 드라마 · 장서희 · 전혜원", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.wavve.com/player/vod.html?programid=K02_T2026-0209"}, {"rank": 3, "title": "가족관계증명서", "meta": "3위 티빙 ↗ ▼1 가족관계증명서 막장 · 박세영 · 한고은", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.tving.com/contents/P001789076"}, {"rank": 4, "title": "사랑이 온다", "meta": "4위 쿠팡플레이 ↗ 사랑이 온다 로맨스 · 하석진 · 안희연", "platform": "웨이브", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.coupangplay.com/content/697f5c80-d33d-47d4-9a1f-3366e1f1e58d"}, {"rank": 5, "title": "엄마가 미쳤어요", "meta": "5위 웨이브 ↗ ▼2 엄마가 미쳤어요 드라마 · 정민아 · 동하", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼2", "is_new": false, "url": "https://www.wavve.com/player/vod.html?programid=K01_T2026-0197"}, {"rank": 6, "title": "문무", "meta": "6위 넷플릭스 ↗ ▼1 문무 드라마 · 이현욱 · 장혁", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼1", "is_new": false, "url": "https://www.netflix.com/kr/title/82799828"}, {"rank": 7, "title": "반짝반짝 빛나는", "meta": "7위 웨이브 ↗ NEW 반짝반짝 빛나는 시리즈 · 김현주 · 이유리", "platform": "웨이브", "kind": "드라마·TV", "delta": "NEW", "is_new": true, "url": "https://www.wavve.com/player/vod.html?programid=M_T60134G"}, {"rank": 8, "title": "라이어", "meta": "8위 디즈니+ ↗ 라이어 드라마 · 유연석 · 서현진", "platform": "웨이브", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-0facd8bd-5d72-40a3-bdf9-de81110d6462"}, {"rank": 9, "title": "21세기 대군부인", "meta": "9위 디즈니+ ↗ ▼3 21세기 대군부인 드라마 · 아이유 · 변우석", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼3", "is_new": false, "url": "https://www.disneyplus.com/ko-kr/browse/entity-5599fd38-0dda-4ffc-95c1-37610b17e878"}, {"rank": 10, "title": "동절기", "meta": "10위 웨이브 ↗ ▼3 동절기 시리즈 · 임영민 · 이동건", "platform": "웨이브", "kind": "드라마·TV", "delta": "▼3", "is_new": false, "url": "https://www.wavve.com/player/vod.html?programid=H04_VOD000003533"}]}, "apple": {"name": "애플TV+", "source": "movienote.kr", "date": "2026.12.26", "items": [{"rank": 1, "title": "슬로 호시스", "meta": "Apple TV+ 드라마·시리즈 TOP", "platform": "애플TV+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EC%8A%AC%EB%A1%9C%20%ED%98%B8%EC%8B%9C%EC%8A%A4"}, {"rank": 2, "title": "12 12 12", "meta": "Apple TV+ 드라마·시리즈 TOP", "platform": "애플TV+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=12%2012%2012"}, {"rank": 3, "title": "녹턴", "meta": "Apple TV+ 드라마·시리즈 TOP", "platform": "애플TV+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EB%85%B9%ED%84%B4"}, {"rank": 4, "title": "지하창고 사일로의 비밀", "meta": "Apple TV+ 드라마·시리즈 TOP", "platform": "애플TV+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EC%A7%80%ED%95%98%EC%B0%BD%EA%B3%A0%20%EC%82%AC%EC%9D%BC%EB%A1%9C%EC%9D%98%20%EB%B9%84%EB%B0%80"}, {"rank": 5, "title": "두 번째 스윙", "meta": "Apple TV+ 드라마·시리즈 TOP", "platform": "애플TV+", "kind": "드라마·TV", "delta": "", "is_new": false, "url": "https://tv.apple.com/kr/search?term=%EB%91%90%20%EB%B2%88%EC%A7%B8%20%EC%8A%A4%EC%9C%99"}]}, "watcha": {"name": "왓챠", "source": "키노라이츠 기준", "date": "2026.10.10", "items": [{"rank": 1, "title": "나 혼자 산다", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%82%98%20%ED%98%BC%EC%9E%90%20%EC%82%B0%EB%8B%A4"}, {"rank": 2, "title": "옵세션", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%98%B5%EC%84%B8%EC%85%98"}, {"rank": 3, "title": "타짜", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%ED%83%80%EC%A7%9C"}, {"rank": 4, "title": "군체", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EA%B5%B0%EC%B2%B4"}, {"rank": 5, "title": "왕과 사는 남자", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%99%95%EA%B3%BC%20%EC%82%AC%EB%8A%94%20%EB%82%A8%EC%9E%90"}, {"rank": 6, "title": "경주기행", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EA%B2%BD%EC%A3%BC%EA%B8%B0%ED%96%89"}, {"rank": 7, "title": "반딧불이의 혼례", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%B0%98%EB%94%A7%EB%B6%88%EC%9D%B4%EC%9D%98%20%ED%98%BC%EB%A1%80"}, {"rank": 8, "title": "노크 노크", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%85%B8%ED%81%AC%20%EB%85%B8%ED%81%AC"}, {"rank": 9, "title": "원초적 본능", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%9B%90%EC%B4%88%EC%A0%81%20%EB%B3%B8%EB%8A%A5"}, {"rank": 10, "title": "팅커 테일러 솔저 스파이", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%ED%8C%85%EC%BB%A4%20%ED%85%8C%EC%9D%BC%EB%9F%AC%20%EC%86%94%EC%A0%80%20%EC%8A%A4%ED%8C%8C%EC%9D%B4"}, {"rank": 11, "title": "사진의 얼굴", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EC%82%AC%EC%A7%84%EC%9D%98%20%EC%96%BC%EA%B5%B4"}, {"rank": 12, "title": "논스톱", "meta": "키노라이츠 공개 필터 기준 (영화·TV 통합)", "platform": "왓챠", "kind": "영화·TV", "delta": "", "is_new": false, "url": "https://watcha.com/search?query=%EB%85%BC%EC%8A%A4%ED%86%B1"}]}}, "new_movies": [{"title": "크로스 2", "platform": "넷플릭스", "kind": "영화", "meta": "1위 넷플릭스 ↗ NEW 크로스 2 코미디 · 황정민 · 염정아", "url": "https://www.netflix.com/kr/title/83074115", "is_chart_new": true, "chart_rank": 1, "chart_label": "통합 1위", "rank": 1}, {"title": "그린치", "platform": "넷플릭스", "kind": "영화", "meta": "10위 넷플릭스 ↗ NEW 그린치 가족 · 베네딕트 컴버배치 · 캐머런 실리", "url": "https://www.netflix.com/kr/title/80996790", "is_chart_new": true, "chart_rank": 10, "chart_label": "넷플릭스 10위", "rank": 2}, {"title": "나 홀로 집에 3", "platform": "디즈니+", "kind": "영화", "meta": "10위 디즈니+ ↗ NEW 나 홀로 집에 3 코미디", "url": "https://www.disneyplus.com/ko-kr/browse/entity-beacfe9b-79fb-495e-8860-b1ed3f4f56fe", "is_chart_new": true, "chart_rank": 10, "chart_label": "디즈니+ 10위", "rank": 3}, {"title": "크로스", "platform": "넷플릭스", "kind": "영화", "meta": "7위 넷플릭스 ↗ NEW 크로스 코미디 · 황정민 · 염정아", "url": "https://www.netflix.com/kr/title/81771382", "is_chart_new": true, "chart_rank": 18, "chart_label": "통합 18위", "rank": 4}, {"title": "클리프 부스의 더 뻔뻔한 모험", "platform": "넷플릭스", "kind": "영화", "meta": "최신 공개 영화", "url": "https://www.netflix.com/kr/title/82054606", "chart_rank": 7, "chart_label": "통합 7위", "rank": 5}, {"title": "앵그리버드 3: 버드 아일랜드를 지켜라!", "platform": "신작 등록", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%95%B5%EA%B7%B8%EB%A6%AC%EB%B2%84%EB%93%9C%203%3A%20%EB%B2%84%EB%93%9C%20%EC%95%84%EC%9D%BC%EB%9E%9C%EB%93%9C%EB%A5%BC%20%EC%A7%80%EC%BC%9C%EB%9D%BC%21%20%EC%98%81%ED%99%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 6}, {"title": "그렘린", "platform": "신작 등록", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EA%B7%B8%EB%A0%98%EB%A6%B0%20%EC%98%81%ED%99%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 7}, {"title": "크리스마스엔 강아지를 원해, 찰리 브라운", "platform": "신작 등록", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%EC%97%94%20%EA%B0%95%EC%95%84%EC%A7%80%EB%A5%BC%20%EC%9B%90%ED%95%B4%2C%20%EC%B0%B0%EB%A6%AC%20%EB%B8%8C%EB%9D%BC%EC%9A%B4%20%EC%98%81%ED%99%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 8}, {"title": "쥬만지: 넥스트 레벨", "platform": "신작 등록", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%A5%AC%EB%A7%8C%EC%A7%80%3A%20%EB%84%A5%EC%8A%A4%ED%8A%B8%20%EB%A0%88%EB%B2%A8%20%EC%98%81%ED%99%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 9}, {"title": "내 생애 가장 징글징글한 크리스마스", "platform": "신작 등록", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EB%82%B4%20%EC%83%9D%EC%95%A0%20%EA%B0%80%EC%9E%A5%20%EC%A7%95%EA%B8%80%EC%A7%95%EA%B8%80%ED%95%9C%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EC%98%81%ED%99%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 10}, {"title": "위 워 솔저스", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%9C%84%20%EC%9B%8C%20%EC%86%94%EC%A0%80%EC%8A%A4%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 11}, {"title": "리플레이스먼트 킬러", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EB%A6%AC%ED%94%8C%EB%A0%88%EC%9D%B4%EC%8A%A4%EB%A8%BC%ED%8A%B8%20%ED%82%AC%EB%9F%AC%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 12}, {"title": "재규어: 위대한 모험", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%9E%AC%EA%B7%9C%EC%96%B4%3A%20%EC%9C%84%EB%8C%80%ED%95%9C%20%EB%AA%A8%ED%97%98%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 13}, {"title": "지우러 가는 길", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%A7%80%EC%9A%B0%EB%9F%AC%20%EA%B0%80%EB%8A%94%20%EA%B8%B8%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 14}, {"title": "파더랜드", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%ED%8C%8C%EB%8D%94%EB%9E%9C%EB%93%9C%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 15}, {"title": "러브 액츄얼리", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EB%9F%AC%EB%B8%8C%20%EC%95%A1%EC%B8%84%EC%96%BC%EB%A6%AC%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 16}, {"title": "온슬로트", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%98%A8%EC%8A%AC%EB%A1%9C%ED%8A%B8%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 17}, {"title": "실연당한 사람들을 위한 일곱 시 조찬모임", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%8B%A4%EC%97%B0%EB%8B%B9%ED%95%9C%20%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%84%20%EC%9C%84%ED%95%9C%20%EC%9D%BC%EA%B3%B1%20%EC%8B%9C%20%EC%A1%B0%EC%B0%AC%EB%AA%A8%EC%9E%84%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 18}, {"title": "크리스마스 스토리 크리스마스", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EC%8A%A4%ED%86%A0%EB%A6%AC%20%ED%81%AC%EB%A6%AC%EC%8A%A4%EB%A7%88%EC%8A%A4%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 19}, {"title": "원 라스트 샷", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%9B%90%20%EB%9D%BC%EC%8A%A4%ED%8A%B8%20%EC%83%B7%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 20}, {"title": "신병 더 무비: 군병원에 귀신이 산다", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%8B%A0%EB%B3%91%20%EB%8D%94%20%EB%AC%B4%EB%B9%84%3A%20%EA%B5%B0%EB%B3%91%EC%9B%90%EC%97%90%20%EA%B7%80%EC%8B%A0%EC%9D%B4%20%EC%82%B0%EB%8B%A4%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 21}, {"title": "무뢰한", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EB%AC%B4%EB%A2%B0%ED%95%9C%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 22}, {"title": "리타이어먼트 플랜", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EB%A6%AC%ED%83%80%EC%9D%B4%EC%96%B4%EB%A8%BC%ED%8A%B8%20%ED%94%8C%EB%9E%9C%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 23}, {"title": "에이프릴 X", "platform": "OTT·극장 신작", "kind": "영화", "meta": "최신 공개 영화", "url": "https://search.naver.com/search.naver?query=%EC%97%90%EC%9D%B4%ED%94%84%EB%A6%B4%20X%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 24}], "new_series": [{"title": "너의 그라운드", "platform": "티빙", "kind": "드라마·TV", "meta": "3위 티빙 ↗ NEW 너의 그라운드 로맨스 · 한효주 · 공명", "url": "https://www.tving.com/contents/P001795485", "is_chart_new": true, "chart_rank": 4, "chart_label": "통합 4위", "rank": 1}, {"title": "해리 포터와 마법사의 돌", "platform": "쿠팡플레이", "kind": "드라마·TV", "meta": "4위 쿠팡플레이 ↗ NEW 해리 포터와 마법사의 돌 판타지 · 애러벨라 스탠턴 · 도미닉 매클로플린", "url": "https://www.coupangplay.com/content/293a008a-f717-4110-84ec-5dd33c916ee6", "is_chart_new": true, "chart_rank": 4, "chart_label": "쿠팡플레이 4위", "rank": 2}, {"title": "반짝반짝 빛나는", "platform": "웨이브", "kind": "드라마·TV", "meta": "7위 웨이브 ↗ NEW 반짝반짝 빛나는 시리즈 · 김현주 · 이유리", "url": "https://www.wavve.com/player/vod.html?programid=M_T60134G", "is_chart_new": true, "chart_rank": 7, "chart_label": "웨이브 7위", "rank": 3}, {"title": "나는 SOLO, 그 후 사랑은 계속된다", "platform": "넷플릭스", "kind": "드라마·TV", "meta": "9위 넷플릭스 ↗ NEW 나는 SOLO, 그 후 사랑은 계속된다 예능 · 데프콘 · 박경리", "url": "https://www.netflix.com/kr/title/81631110", "is_chart_new": true, "chart_rank": 9, "chart_label": "넷플릭스 9위", "rank": 4}, {"title": "에밀리, 파리에 가다", "platform": "넷플릭스", "kind": "드라마·TV", "meta": "6위 넷플릭스 ↗ NEW 에밀리, 파리에 가다 로맨틱한 드라마 · 릴리 콜린스 · 필리핀 르루아볼리외", "url": "https://www.netflix.com/kr/title/81037371", "is_chart_new": true, "chart_rank": 14, "chart_label": "통합 14위", "rank": 5}, {"title": "언노운", "platform": "넷플릭스", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://www.netflix.com/kr/title/84258040", "chart_rank": 3, "chart_label": "넷플릭스 3위", "rank": 6}, {"title": "어정요", "platform": "티빙", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://www.tving.com/contents/P001795868", "chart_rank": 7, "chart_label": "티빙 7위", "rank": 7}, {"title": "프래글 록", "platform": "신작 등록", "kind": "드라마·TV", "meta": "최신 공개 시리즈·TV", "url": "https://search.naver.com/search.naver?query=%ED%94%84%EB%9E%98%EA%B8%80%20%EB%A1%9D%20OTT%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 8}, {"title": "정관의치 : 황제의 길", "platform": "신작 등록", "kind": "드라마·TV", "meta": "최신 공개 시리즈·TV", "url": "https://search.naver.com/search.naver?query=%EC%A0%95%EA%B4%80%EC%9D%98%EC%B9%98%20%3A%20%ED%99%A9%EC%A0%9C%EC%9D%98%20%EA%B8%B8%20OTT%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 9}, {"title": "한문철의 블랙박스 리뷰", "platform": "신작 등록", "kind": "드라마·TV", "meta": "최신 공개 시리즈·TV", "url": "https://search.naver.com/search.naver?query=%ED%95%9C%EB%AC%B8%EC%B2%A0%EC%9D%98%20%EB%B8%94%EB%9E%99%EB%B0%95%EC%8A%A4%20%EB%A6%AC%EB%B7%B0%20OTT%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 10}, {"title": "5시부터 9시까지 ~나를 사랑한 스님~", "platform": "신작 등록", "kind": "드라마·TV", "meta": "최신 공개 시리즈·TV", "url": "https://search.naver.com/search.naver?query=5%EC%8B%9C%EB%B6%80%ED%84%B0%209%EC%8B%9C%EA%B9%8C%EC%A7%80%20~%EB%82%98%EB%A5%BC%20%EC%82%AC%EB%9E%91%ED%95%9C%20%EC%8A%A4%EB%8B%98~%20OTT%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 11}, {"title": "디즈니 트위스티드 원더랜드: 애니메이션 - 에피소드 오브 사바나클로", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EB%94%94%EC%A6%88%EB%8B%88%20%ED%8A%B8%EC%9C%84%EC%8A%A4%ED%8B%B0%EB%93%9C%20%EC%9B%90%EB%8D%94%EB%9E%9C%EB%93%9C%3A%20%EC%95%A0%EB%8B%88%EB%A9%94%EC%9D%B4%EC%85%98%20-%20%EC%97%90%ED%94%BC%EC%86%8C%EB%93%9C%20%EC%98%A4%EB%B8%8C%20%EC%82%AC%EB%B0%94%EB%82%98%ED%81%B4%EB%A1%9C%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 12}, {"title": "천사낭자소표사 : 나의 보디가드 신부", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EC%B2%9C%EC%82%AC%EB%82%AD%EC%9E%90%EC%86%8C%ED%91%9C%EC%82%AC%20%3A%20%EB%82%98%EC%9D%98%20%EB%B3%B4%EB%94%94%EA%B0%80%EB%93%9C%20%EC%8B%A0%EB%B6%80%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 13}, {"title": "길들지 않은 땅", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EA%B8%B8%EB%93%A4%EC%A7%80%20%EC%95%8A%EC%9D%80%20%EB%95%85%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 14}, {"title": "니야유금천: My Boss", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EB%8B%88%EC%95%BC%EC%9C%A0%EA%B8%88%EC%B2%9C%3A%20My%20Boss%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 15}, {"title": "터무니없는 스킬로 이세계 방랑 밥", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%ED%84%B0%EB%AC%B4%EB%8B%88%EC%97%86%EB%8A%94%20%EC%8A%A4%ED%82%AC%EB%A1%9C%20%EC%9D%B4%EC%84%B8%EA%B3%84%20%EB%B0%A9%EB%9E%91%20%EB%B0%A5%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 16}, {"title": "밀리언 달러 시크릿: 멕시코", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EB%B0%80%EB%A6%AC%EC%96%B8%20%EB%8B%AC%EB%9F%AC%20%EC%8B%9C%ED%81%AC%EB%A6%BF%3A%20%EB%A9%95%EC%8B%9C%EC%BD%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 17}, {"title": "쏘리 포 유어 로스", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EC%8F%98%EB%A6%AC%20%ED%8F%AC%20%EC%9C%A0%EC%96%B4%20%EB%A1%9C%EC%8A%A4%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 18}, {"title": "닉 캐넌의 대가족", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EB%8B%89%20%EC%BA%90%EB%84%8C%EC%9D%98%20%EB%8C%80%EA%B0%80%EC%A1%B1%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 19}, {"title": "장중인", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EC%9E%A5%EC%A4%91%EC%9D%B8%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 20}, {"title": "망진월", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EB%A7%9D%EC%A7%84%EC%9B%94%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 21}, {"title": "청소부의 두 번째 결혼", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EC%B2%AD%EC%86%8C%EB%B6%80%EC%9D%98%20%EB%91%90%20%EB%B2%88%EC%A7%B8%20%EA%B2%B0%ED%98%BC%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 22}, {"title": "주생여고", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EC%A3%BC%EC%83%9D%EC%97%AC%EA%B3%A0%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 23}, {"title": "봉지생춘", "platform": "OTT·TV 신작", "kind": "드라마·TV", "meta": "최신 공개 드라마·TV", "url": "https://search.naver.com/search.naver?query=%EB%B4%89%EC%A7%80%EC%83%9D%EC%B6%98%20%EB%B3%B4%EB%8A%94%EA%B3%B3", "rank": 24}]};</script>
+<script>
+const DOT_COLORS = {
+  total: "#f05a4f",
+  netflix: "#e50914",
+  tving: "#ff153c",
+  coupang: "#00a8e1",
+  disney: "#3b82f6",
+  wavve: "#4f46e5",
+  apple: "#d1d5db",
+  watcha: "#ff0558",
+  boxoffice: "#fbbf24"
+};
+
+let appData = (window.initialData && typeof window.initialData === "object") ? window.initialData : null;
+let mode = sessionStorage.getItem("ott_mode") || "rank";
+let kind = sessionStorage.getItem("ott_kind") || "movies";
+let activePlat = sessionStorage.getItem("ott_plat") || "total";
+let lastRefreshAt = Date.now();
+let toastTimer = null;
+
+function favKey(title) {
+  return "ott_fav_" + encodeURIComponent(title.trim());
+}
+
+function isFav(title) {
+  return localStorage.getItem(favKey(title)) !== null;
+}
+
+function toggleFav(item) {
+  const k = favKey(item.title);
+  if (localStorage.getItem(k) !== null) {
+    localStorage.removeItem(k);
+    showToast("찜 목록에서 뺐어요");
+  } else {
+    localStorage.setItem(k, JSON.stringify({
+      title: item.title,
+      platform: item.platform || "",
+      kind: item.kind || "",
+      meta: item.meta || "",
+      url: item.url || ""
+    }));
+    showToast("찜한 작품에 저장했어요");
+  }
+  render();
+}
+
+function listAllFavs() {
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k || !k.startsWith("ott_fav_")) continue;
+    try {
+      const obj = JSON.parse(localStorage.getItem(k));
+      if (obj && obj.title) out.push(obj);
+    } catch (e) {}
+  }
+  out.sort((a, b) => a.title.localeCompare(b.title, "ko"));
+  return out;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function collectAllForSearch(q) {
+  const out = [];
+  const seen = new Set();
+  const addList = (items) => {
+    (items || []).forEach(it => {
+      const hay = (it.title + " " + (it.meta || "") + " " + (it.platform || "") + " " + (it.kind || "")).toLowerCase();
+      const key = it.title + "|" + (it.platform || "") + "|" + (it.kind || "");
+      if (hay.includes(q) && !seen.has(key)) {
+        seen.add(key);
+        out.push(it);
+      }
+    });
+  };
+  if (appData.movies) {
+    Object.values(appData.movies).forEach(b => addList(b.items));
+  }
+  if (appData.series) {
+    Object.values(appData.series).forEach(b => addList(b.items));
+  }
+  addList(appData.new_movies);
+  addList(appData.new_series);
+  return out;
+}
+
+function renderPlatforms() {
+  const strip = document.getElementById("platStrip");
+  if (mode !== "rank") {
+    strip.style.display = "none";
+    return;
+  }
+  strip.style.display = "flex";
+  const order = kind === "movies" ? (appData.order || []) : (appData.series_order || []);
+  const bucket = (kind === "movies" ? appData.movies : appData.series) || {};
+  if (!order.includes(activePlat)) activePlat = "total";
+
+  strip.innerHTML = order.map(slug => {
+    const p = bucket[slug];
+    if (!p) return "";
+    const active = slug === activePlat ? "active" : "";
+    const dot = DOT_COLORS[slug] || "#9aa3b5";
+    return `<button type="button" class="plat-chip ${active}" data-plat="${esc(slug)}">
+      <span class="dot" style="background:${dot}"></span>
+      <span>${esc(p.name)}</span>
+    </button>`;
+  }).join("");
+  strip.querySelectorAll(".plat-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activePlat = btn.dataset.plat;
+      sessionStorage.setItem("ott_plat", activePlat);
+      render();
+    });
+  });
+}
+
+function buildCard(item, rankNum) {
+  const fav = isFav(item.title);
+  const rankCls = (rankNum && rankNum <= 3) ? "rank top3" : "rank";
+  const rankText = rankNum ? String(rankNum).padStart(2, "0") : "신";
+  const badges = [];
+  if (item.kind) {
+    const isTv = item.kind.includes("드라마") || item.kind.includes("TV");
+    badges.push(`<span class="badge ${isTv ? "kind-tv" : ""}">${esc(item.kind)}</span>`);
+  }
+  if (item.platform) badges.push(`<span class="badge">${esc(item.platform)}</span>`);
+  if (item.is_new || item.is_chart_new || item.delta === "NEW") {
+    badges.push(`<span class="badge new">NEW</span>`);
+  }
+  if (item.chart_label) {
+    badges.push(`<span class="badge up">${esc(item.chart_label)}</span>`);
+  } else if (item.delta && item.delta.startsWith("▲")) {
+    badges.push(`<span class="badge up">${esc(item.delta)}</span>`);
+  } else if (item.delta && item.delta.startsWith("▼")) {
+    badges.push(`<span class="badge down">${esc(item.delta)}</span>`);
+  }
+  const href = item.url && item.url.startsWith("http") ? esc(item.url) : "#";
+  let actionRow = "";
+  if (item.theater_links) {
+    const tl = item.theater_links;
+    const btns = [];
+    if (tl.CGV) btns.push(`<a rel="noopener" class="theater-chip cgv" href="${esc(tl.CGV)}">CGV 예매·상영 ↗</a>`);
+    if (tl["메가박스"]) btns.push(`<a rel="noopener" class="theater-chip mega" href="${esc(tl["메가박스"])}">메가박스 ↗</a>`);
+    if (tl["롯데시네마"]) btns.push(`<a rel="noopener" class="theater-chip lotte" href="${esc(tl["롯데시네마"])}">롯데시네마 ↗</a>`);
+    actionRow = `<div class="theater-links">${btns.join("")}</div>`;
+  } else if (item.url && item.url.startsWith("http") && item.platform && !item.platform.includes("신작")) {
+    actionRow = `<div class="theater-links"><a rel="noopener" class="theater-chip" href="${href}">${esc(item.platform)} 바로 보기 ↗</a></div>`;
+  } else if (item.url && item.url.startsWith("http")) {
+    actionRow = `<div class="theater-links"><a rel="noopener" class="theater-chip" href="${href}">볼 수 있는 곳 찾기 ↗</a></div>`;
+  }
+  return `<div class="card">
+    <div class="${rankCls}">${rankText}</div>
+    <div class="info">
+      <a class="title-link" href="${href}">${esc(item.title)}</a>
+      <div class="detail">${esc(item.meta || "상세 보기")}</div>
+      <div class="badges">${badges.join("")}</div>
+      ${actionRow}
+    </div>
+    <button type="button" class="fav-btn ${fav ? "saved" : ""}" aria-label="찜하기" data-title="${esc(item.title)}">${fav ? "★" : "☆"}</button>
+  </div>`;
+}
+
+function render() {
+  document.querySelectorAll(".mode-tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+  document.querySelectorAll(".kind-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.kind === kind);
+  });
+  document.getElementById("kindRow").style.display = (mode === "fav") ? "none" : "grid";
+
+  const sub = document.getElementById("statusSub");
+  const dateText = (appData && appData.date) ? `${appData.date} 기준` : "최신 정보";
+  sub.textContent = `영화 · 드라마 · TV · ${dateText}`;
+
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const listEl = document.getElementById("list");
+  const metaLeft = document.getElementById("metaLeft");
+  const metaRight = document.getElementById("metaRight");
+  let rows = [];
+
+  if (!appData || !appData.movies) {
+    document.getElementById("platStrip").style.display = "none";
+    listEl.innerHTML = `<div class="empty">아직 불러온 순위가 없어요.<br>오른쪽 위 <b>최신 갱신</b> 버튼을 눌러 주세요.</div>`;
+    return;
+  }
+
+  renderPlatforms();
+
+  if (q && mode !== "fav") {
+    rows = collectAllForSearch(q);
+    metaLeft.textContent = `통합 검색 ${rows.length}건`;
+    metaRight.textContent = "영화·드라마·TV 전체";
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="empty">‘${esc(q)}’ 검색 결과가 없어요.</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map((it, idx) => buildCard(it, idx + 1)).join("");
+  } else if (mode === "rank") {
+    const bucket = (kind === "movies" ? appData.movies : appData.series) || {};
+    const p = bucket[activePlat];
+    rows = (p && p.items) ? p.items : [];
+    const kLabel = kind === "movies" ? "영화" : "드라마·TV";
+    metaLeft.textContent = p ? `${p.name} ${kLabel} TOP ${rows.length}` : "";
+    metaRight.textContent = p ? `${p.date || dateText} · ${p.source || ""}` : "";
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="empty">표시할 항목이 없어요.<br>다른 플랫폼을 고르거나 최신 갱신을 눌러 보세요.</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map(it => buildCard(it, it.rank)).join("");
+  } else if (mode === "new") {
+    rows = (kind === "movies" ? appData.new_movies : appData.new_series) || [];
+    const kLabel = kind === "movies" ? "신작 영화" : "신작 드라마·TV";
+    metaLeft.textContent = `${kLabel} 순위 TOP ${rows.length}`;
+    metaRight.textContent = `차트 인기순 · ${dateText}`;
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="empty">조건에 맞는 신작이 없어요.</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map((it, idx) => buildCard(it, it.rank || (idx + 1))).join("");
+  } else {
+    rows = listAllFavs();
+    if (q) {
+      rows = rows.filter(it => (it.title + " " + (it.meta || "") + " " + (it.platform || "")).toLowerCase().includes(q));
+    }
+    metaLeft.textContent = `찜한 작품 ${rows.length}건`;
+    metaRight.textContent = "별표(☆)로 저장";
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="empty">아직 찜한 작품이 없어요.<br>순위나 신작에서 오른쪽 ☆ 버튼을 눌러 담아 두세요.</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map((it, idx) => buildCard(it, idx + 1)).join("");
+  }
+
+  listEl.querySelectorAll(".fav-btn").forEach(btn => {
+    const title = btn.dataset.title;
+    const item = rows.find(r => r.title === title) || { title };
+    btn.addEventListener("click", () => toggleFav(item));
+  });
+}
+
+async function doRefresh(manual) {
+  const btn = document.getElementById("refreshBtn");
+  btn.classList.add("loading");
+  btn.disabled = true;
+  try {
+    const res = await fetch("./data.json?t=" + Date.now());
+    const json = await res.json();
+    if (json && json.movies) {
+      appData = json;
+      lastRefreshAt = Date.now();
+      render();
+      if (manual) showToast("최신 순위로 새로고침했어요!");
+    } else if (manual) {
+      showToast("일부 정보를 불러오지 못했어요");
+    }
+  } catch (e) {
+    if (manual) showToast("연결이 잠시 불안정해요");
+  } finally {
+    btn.classList.remove("loading");
+    btn.disabled = false;
+  }
+}
+
+document.querySelectorAll(".mode-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    mode = btn.dataset.mode;
+    sessionStorage.setItem("ott_mode", mode);
+    render();
+  });
+});
+
+document.querySelectorAll(".kind-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    kind = btn.dataset.kind;
+    sessionStorage.setItem("ott_kind", kind);
+    render();
+  });
+});
+
+document.getElementById("searchInput").addEventListener("input", render);
+document.getElementById("refreshBtn").addEventListener("click", () => doRefresh(true));
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && (Date.now() - lastRefreshAt > 30 * 60 * 1000)) {
+    doRefresh(false);
+  }
+});
+
+render();
+</script>
+</body>
+</html>
