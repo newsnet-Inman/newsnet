@@ -725,10 +725,10 @@ def fetch_all_live():
         "netflix",
         "tving",
         "coupang",
-        "disney",
         "wavve",
-        "apple",
+        "disney",
         "watcha",
+        "apple",
         "boxoffice",
     ]
     movies = {

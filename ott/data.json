@@ -5,10 +5,10 @@
     "netflix",
     "tving",
     "coupang",
-    "disney",
     "wavve",
-    "apple",
+    "disney",
     "watcha",
+    "apple",
     "boxoffice"
   ],
   "series_order": [
@@ -16,10 +16,10 @@
     "netflix",
     "tving",
     "coupang",
-    "disney",
     "wavve",
-    "apple",
-    "watcha"
+    "disney",
+    "watcha",
+    "apple"
   ],
   "movies": {
     "total": {

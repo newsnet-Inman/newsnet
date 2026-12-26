@@ -2,7 +2,7 @@
  * - data.json: network-first (falls back to cached copy when offline)
  * - app shell (index.html, manifest, icons): cache-first with background refresh
  */
-const VERSION = "ott-v2-20261227b";
+const VERSION = "ott-v3-20261227";
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
