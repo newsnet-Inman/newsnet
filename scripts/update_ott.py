@@ -550,6 +550,203 @@ def _fetch_movienote_detail(url: str) -> dict:
     return rec
 
 
+# ---------------------------------------------------------------------------
+# mobolrang.com — Apple TV+ Korea TOP 10 (drama + movie rows)
+# ---------------------------------------------------------------------------
+
+_MB_RANK_A_RE = re.compile(r"<a\b([^>]*)>(.*?)</a>", re.S)
+
+
+def _parse_mobolrang_rank(seg: str) -> list:
+    """Parse the ranked <a> rows (hero / card / row) of one mobolrang section."""
+    out: list = []
+    seen_ranks: set = set()
+    for m in _MB_RANK_A_RE.finditer(seg):
+        attrs, inner = m.group(1), m.group(2)
+        cls_m = re.search(r'class="([^"]*)"', attrs)
+        cls = cls_m.group(1) if cls_m else ""
+        # the narrow layout repeats low ranks in <a class="row only-narrow">
+        if "only-narrow" in cls:
+            continue
+        if not (cls.startswith("hero") or cls.startswith("card") or cls.startswith("row")):
+            continue
+        rk_m = re.search(r'<span class="rk">(\d+)</span>', inner)
+        if not rk_m:
+            continue
+        rank = int(rk_m.group(1))
+        if rank in seen_ranks:
+            continue
+
+        aria_m = re.search(r'aria-label="([^"]*)"', attrs)
+        title = _clean(aria_m.group(1)) if aria_m else ""
+        if not title:
+            t_m = re.search(r'<span class="(?:tt|sronly)">(.*?)</span>', inner, re.S)
+            title = _clean(t_m.group(1)) if t_m else ""
+        if not title:
+            continue
+
+        href_m = re.search(r'href="([^"]+)"', attrs)
+        detail_url = ""
+        if href_m:
+            slug_m = re.search(r"/title/([^/?#]+)/?", href_m.group(1))
+            if slug_m:
+                detail_url = f"https://mobolrang.com/title/{slug_m.group(1)}/"
+
+        img_m = re.search(r'<img class="(?:bg|th)"[^>]*src="([^"]+)"', inner)
+        poster = img_m.group(1) if img_m else ""
+        if poster:
+            poster = re.sub(r"/t/p/(?:w\d+|original)/", "/t/p/w342/", poster)
+
+        delta = ""
+        is_new = False
+        b_m = re.search(r'<span class="b ([^"]*)">([^<]*)</span>', inner)
+        if b_m:
+            bcls, btxt = b_m.group(1), _clean(b_m.group(2))
+            if "new" in bcls:
+                delta, is_new = "NEW", True
+            elif ("up" in bcls or "down" in bcls) and btxt:
+                delta = btxt.replace(" ", "")
+
+        rating = None
+        sc_m = re.search(r'<span class="sc[^"]*">\s*★\s*([0-9]+(?:\.[0-9]+)?)\s*</span>', inner)
+        if sc_m:
+            try:
+                val = float(sc_m.group(1))
+                if val > 0:
+                    rating = round(val, 1)
+            except ValueError:
+                rating = None
+        gen_m = re.search(r'<span class="gen">([^<]*)</span>', inner)
+        yr_m = re.search(r'<span class="yr">([^<]*)</span>', inner)
+
+        out.append(
+            {
+                "rank": rank,
+                "title": title,
+                "detail_url": detail_url,
+                "poster": poster,
+                "delta": delta,
+                "is_new": is_new,
+                "rating": rating,
+                "genre": _clean(gen_m.group(1)) if gen_m else "",
+                "year": _clean(yr_m.group(1)) if yr_m else "",
+            }
+        )
+        seen_ranks.add(rank)
+    return out
+
+
+def _fetch_mobolrang_title(url: str) -> dict:
+    """Read poster (w342), synopsis and ★ rating from a mobolrang title page's JSON-LD."""
+    text = _get(url)
+    rec: dict = {}
+    for m in re.finditer(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', text, re.S):
+        try:
+            obj = json.loads(m.group(1).strip())
+        except Exception:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        if obj.get("@type") not in ("Movie", "TVSeries", "TVMiniSeries"):
+            continue
+        img = obj.get("image")
+        if isinstance(img, str) and "image.tmdb.org" in img:
+            rec["poster"] = img
+        desc = (obj.get("description") or "").strip()
+        if desc:
+            rec["overview"] = _shorten(desc)
+        ar = obj.get("aggregateRating") or {}
+        try:
+            val = float(ar.get("ratingValue"))
+            if val > 0:
+                rec["rating"] = round(val, 1)
+                rec["rating_scale"] = 10
+                rec["rating_source"] = "머볼랭 ★"
+                rc = ar.get("ratingCount")
+                if rc:
+                    rec["rating_count"] = int(rc)
+        except (TypeError, ValueError):
+            pass
+        break
+    return rec
+
+
+def _fetch_mobolrang_apple():
+    """Apple TV+ Korea TOP 10 for movies and series from mobolrang.com.
+
+    Returns (movie_items, series_items). The page's Apple TV+ block holds two
+    <section> lists: '드라마 TOP 10' and '영화 TOP 10'.
+    """
+    text = _get("https://mobolrang.com/rank/apple-tv/")
+    block = text
+    am = re.search(r'<div class="rkit[^"]*"\s+data-pf="apple-tv"', text)
+    if am:
+        nxt = re.search(r'<div class="rkit\b', text[am.end():])
+        block = text[am.start(): am.end() + nxt.start()] if nxt else text[am.start():]
+
+    parsed = {"movie": [], "series": []}
+    for sec in re.findall(r"<section[^>]*>(.*?)</section>", block, re.S):
+        h2 = re.search(r"<h2[^>]*>(.*?)</h2>", sec, re.S)
+        heading = _clean(h2.group(1)) if h2 else ""
+        ranks = _parse_mobolrang_rank(sec)
+        if not ranks:
+            continue
+        if "드라마" in heading and not parsed["series"]:
+            parsed["series"] = [r for r in ranks if r["rank"] <= 10][:10]
+        elif "영화" in heading and not parsed["movie"]:
+            parsed["movie"] = [r for r in ranks if r["rank"] <= 10][:10]
+
+    urls = sorted({r["detail_url"] for k in parsed for r in parsed[k] if r.get("detail_url")})
+    details: dict = {}
+    if urls:
+        def _one(u):
+            try:
+                return u, _fetch_mobolrang_title(u)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[warn] mobolrang title failed {u}: {exc}", file=sys.stderr)
+                return u, {}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+            for u, rec in ex.map(_one, urls):
+                details[u] = rec
+
+    def build(ranks, kind_label, fallback_meta):
+        items = []
+        for r in ranks:
+            rec = details.get(r.get("detail_url") or "") or {}
+            meta_bits = [x for x in (r.get("genre"), r.get("year")) if x]
+            item = {
+                "rank": r["rank"],
+                "title": r["title"],
+                "meta": " · ".join(meta_bits) if meta_bits else fallback_meta,
+                "platform": "애플TV+",
+                "kind": kind_label,
+                "delta": r["delta"],
+                "is_new": r["is_new"],
+                "url": f"https://tv.apple.com/kr/search?term={quote(r['title'])}",
+                "poster": rec.get("poster") or r.get("poster") or None,
+            }
+            if rec.get("overview"):
+                item["overview"] = rec["overview"]
+            if rec.get("rating"):
+                item["rating"] = rec["rating"]
+                item["rating_scale"] = rec.get("rating_scale", 10)
+                item["rating_source"] = rec.get("rating_source", "머볼랭 ★")
+                if rec.get("rating_count"):
+                    item["rating_count"] = rec["rating_count"]
+            elif r.get("rating"):
+                item["rating"] = r["rating"]
+                item["rating_scale"] = 10
+                item["rating_source"] = "머볼랭 ★"
+            items.append(item)
+        return items
+
+    return (
+        build(parsed["movie"], "영화", "Apple TV+ 영화 TOP 10"),
+        build(parsed["series"], "드라마·TV", "Apple TV+ 드라마 TOP 10"),
+    )
+
+
 def _fetch_watcha():
     text = _get("https://ott.helperjd.com/platform/watcha/")
 
@@ -738,7 +935,7 @@ def fetch_all_live():
         "coupang": empty_bucket("쿠팡플레이", "ott.raondr.com"),
         "disney": empty_bucket("디즈니+", "ott.raondr.com"),
         "wavve": empty_bucket("웨이브", "ott.raondr.com"),
-        "apple": empty_bucket("애플TV+", "movienote.kr"),
+        "apple": empty_bucket("애플TV+", "mobolrang.com"),
         "watcha": empty_bucket("왓챠", "키노라이츠 기준"),
         "boxoffice": empty_bucket("극장", "movienote.kr"),
     }
@@ -749,11 +946,12 @@ def fetch_all_live():
         "coupang": empty_bucket("쿠팡플레이", "ott.raondr.com"),
         "disney": empty_bucket("디즈니+", "ott.raondr.com"),
         "wavve": empty_bucket("웨이브", "ott.raondr.com"),
-        "apple": empty_bucket("애플TV+", "movienote.kr"),
+        "apple": empty_bucket("애플TV+", "mobolrang.com"),
         "watcha": empty_bucket("왓챠", "키노라이츠 기준"),
     }
     new_movies, new_series = [], []
     primary_date = ""
+    bo_date = ""
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
         raon_futs = []
@@ -765,6 +963,7 @@ def fetch_all_live():
         mn_new_m_fut = ex.submit(_fetch_movienote_list, "movie")
         mn_new_s_fut = ex.submit(_fetch_movienote_list, "series")
         watcha_fut = ex.submit(_fetch_watcha)
+        apple_fut = ex.submit(_fetch_mobolrang_apple)
 
         for fut in raon_futs:
             try:
@@ -785,14 +984,31 @@ def fetch_all_live():
                 movies["boxoffice"]["date"] = bo_date
             if am:
                 movies["apple"]["items"] = am
+                movies["apple"]["source"] = "movienote.kr"
                 movies["apple"]["date"] = bo_date or primary_date
             if aser:
                 series["apple"]["items"] = aser
+                series["apple"]["source"] = "movienote.kr"
                 series["apple"]["date"] = bo_date or primary_date
             new_movies.extend(hnm)
             new_series.extend(hns)
         except Exception as exc:  # noqa: BLE001
             print(f"[warn] movienote home failed: {exc}", file=sys.stderr)
+
+        # Apple TV+ TOP 10 (drama + movie) from mobolrang.com; replaces the
+        # movienote TOP 5 when it returns a clean list.
+        try:
+            mb_movies, mb_series = apple_fut.result(timeout=90)
+            if mb_movies:
+                movies["apple"]["items"] = mb_movies
+                movies["apple"]["source"] = "mobolrang.com"
+                movies["apple"]["date"] = bo_date or primary_date or time.strftime("%Y.%m.%d")
+            if mb_series:
+                series["apple"]["items"] = mb_series
+                series["apple"]["source"] = "mobolrang.com"
+                series["apple"]["date"] = bo_date or primary_date or time.strftime("%Y.%m.%d")
+        except Exception as exc:  # noqa: BLE001
+            print(f"[warn] mobolrang apple fetch failed: {exc}", file=sys.stderr)
 
         try:
             more_m = mn_new_m_fut.result(timeout=30)
