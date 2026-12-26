@@ -5,6 +5,26 @@ Standalone (standard library only) version of fetch_all_live() from
 mini-apps/ott-movie-now/app.py. It collects Korean OTT daily rankings and
 new-release lists from public pages and writes ott/data.json.
 
+Since the poster/rating upgrade it also extracts real metadata from the same
+public pages (no TMDB API key needed):
+
+  * poster   - ott.raondr.com poster image (CloudFront webp), movienote.kr
+               poster image (TMDB image CDN)
+  * overview - short synopsis from ott.raondr.com work data / movienote.kr
+               줄거리 section
+  * rating   - ott.raondr.com platform rating (e.g. 쿠팡플레이 4.4/5) or
+               movienote.kr ★ score (10-point)
+
+Each item carries ``poster``, ``overview`` and ``rating`` (+ ``rating_scale``,
+``rating_source``, ``rating_count`` when a rating exists). These are optional
+(TMDB-ready) fields; missing values are written as ``null`` so the app renders
+a dark gradient poster badge and hides the rating/synopsis cleanly.
+
+If the TMDB_API_KEY environment variable is set, items still missing a
+poster/overview/rating are filled from the official TMDB API and marked with
+``rating_source: "TMDB"`` / ``tmdb_id``. Without the key nothing is claimed as
+TMDB — the public-page values are kept as-is.
+
 Usage:
     python scripts/update_ott.py                 # writes ott/data.json next to repo root
     python scripts/update_ott.py --out ott/data.json
@@ -21,6 +41,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from urllib.parse import quote
 
@@ -35,6 +56,7 @@ HDR = {
 
 TIMEOUT = 10
 RETRIES = 1
+MAX_OVERVIEW = 600
 
 RAON_PLATFORMS = [
     ("total", "통합"),
@@ -71,6 +93,156 @@ def _clean(s: str) -> str:
     s = htmllib.unescape(s)
     return re.sub(r"\s+", " ", s).strip()
 
+
+def _norm_title(title: str) -> str:
+    return re.sub(r"\s+", " ", (title or "")).strip().lower()
+
+
+def _shorten(text: str, limit: int = MAX_OVERVIEW) -> str:
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rstrip()
+    # cut at a sentence/word boundary when reasonable
+    for sep in (". ", "다. ", "! ", "? "):
+        pos = cut.rfind(sep)
+        if pos >= limit * 0.6:
+            return cut[: pos + 1].strip()
+    pos = cut.rfind(" ")
+    return (cut[:pos] if pos > limit * 0.6 else cut).strip() + "…"
+
+
+# ---------------------------------------------------------------------------
+# ott.raondr.com — Next.js flight payload carries work metadata per ranking
+# ---------------------------------------------------------------------------
+
+def _flight_text(html_text: str) -> str:
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)</script>', html_text, re.S)
+    out = []
+    for c in chunks:
+        try:
+            out.append(json.loads('"' + c + '"'))
+        except Exception:
+            continue
+    return "".join(out)
+
+
+def _extract_json_array(s: str, start: int) -> str | None:
+    """Return the balanced JSON array starting at s[start] == '['."""
+    if start >= len(s) or s[start] != "[":
+        return None
+    depth = 0
+    in_str = False
+    esc = False
+    for k in range(start, len(s)):
+        ch = s[k]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        else:
+            if ch == '"':
+                in_str = True
+            elif ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+                if depth == 0:
+                    return s[start : k + 1]
+    return None
+
+
+def _raon_meta_from_work(work: dict) -> dict:
+    """Poster / synopsis / platform rating / clean meta line for a work."""
+    meta: dict = {}
+    poster = (work.get("poster_url") or "").strip()
+    if poster.startswith("http"):
+        meta["poster"] = poster
+    raw_syn = (work.get("synopsis") or "").strip()
+    paras = [p.strip() for p in re.split(r"\n\s*\n", raw_syn) if p.strip()]
+    if (
+        len(paras) > 1
+        and len(paras[0]) <= 60
+        and ("종료 예정" in paras[0] or "서비스 종료" in paras[0])
+    ):
+        paras = paras[1:]
+    syn = _shorten(" ".join(paras))
+    if syn:
+        meta["overview"] = syn
+
+    genres = (work.get("genres") or "").replace(", ", " · ").strip()
+    actors = [a.strip() for a in (work.get("actors") or "").split(",") if a.strip()]
+    parts = [p for p in [genres, " · ".join(actors[:2])] if p]
+    if parts:
+        meta["meta"] = " · ".join(parts)
+
+    pr = work.get("platform_rating")
+    if isinstance(pr, dict):
+        avg = pr.get("average")
+        if isinstance(avg, (int, float)) and avg > 0:
+            meta["rating"] = round(float(avg), 1)
+            scale = pr.get("scale")
+            meta["rating_scale"] = int(scale) if isinstance(scale, (int, float)) and scale else 5
+            src = (pr.get("provider_name") or "").strip()
+            meta["rating_source"] = src or "제공처"
+            cnt = pr.get("count")
+            if isinstance(cnt, (int, float)) and cnt > 0:
+                meta["rating_count"] = int(cnt)
+    return meta
+
+
+def _raon_work_map(html_text: str) -> dict:
+    """title(normalized) -> metadata dict parsed from the flight payload."""
+    flight = _flight_text(html_text)
+    out: dict = {}
+    if not flight:
+        return out
+    idx = 0
+    needle = '"items":['
+    while True:
+        i = flight.find(needle, idx)
+        if i < 0:
+            break
+        idx = i + len(needle)
+        arr = _extract_json_array(flight, i + len('"items":'))
+        if not arr:
+            continue
+        try:
+            items = json.loads(arr)
+        except Exception:
+            continue
+        if not isinstance(items, list):
+            continue
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            w = it.get("work")
+            if not isinstance(w, dict) or not w.get("title"):
+                continue
+            rec = _raon_meta_from_work(w)
+            if rec:
+                out[_norm_title(w["title"])] = rec
+    return out
+
+
+def _apply_meta(item: dict, rec: dict | None, only_missing: bool = False) -> None:
+    if not rec:
+        return
+    for key in ("poster", "overview", "rating", "rating_scale", "rating_source", "rating_count"):
+        val = rec.get(key)
+        if val in (None, ""):
+            continue
+        if only_missing and item.get(key) not in (None, ""):
+            continue
+        item[key] = val
+
+
+# ---------------------------------------------------------------------------
+# platform helpers
+# ---------------------------------------------------------------------------
 
 def _direct_platform_url(platform_name: str, title: str, fallback_url: str = "") -> str:
     q = quote(title)
@@ -116,17 +288,23 @@ def _theater_links(title: str) -> dict:
     }
 
 
+# ---------------------------------------------------------------------------
+# ott.raondr.com rankings
+# ---------------------------------------------------------------------------
+
 def _fetch_raon(slug: str, label: str, kind: str):
     # kind: "movie" or "series"
     url = f"https://ott.raondr.com/rankings/{slug}/{kind}"
     text = _get(url)
+    work_map = _raon_work_map(text)
 
     date_m = re.search(r"(\d{4}\.\d{2}\.\d{2})\s*기준", text)
     rank_date = date_m.group(1) if date_m else ""
     limit = 20 if slug == "total" else 10
 
     items = []
-    for raw in re.findall(r"<li[^>]*>(.*?)</li>", text, re.S):
+    # \b after li keeps <link ...> in <head> from being matched
+    for raw in re.findall(r"<li\b[^>]*>(.*?)</li>", text, re.S):
         h3 = re.search(r"<h3[^>]*>(.*?)</h3>", raw, re.S)
         if not h3:
             continue
@@ -135,7 +313,9 @@ def _fetch_raon(slug: str, label: str, kind: str):
             continue
 
         rank = len(items) + 1
-        p_m = re.search(r"<p[^>]*>(.*?)</p>", raw, re.S)
+        p_m = re.search(r'<p class="mt-0\.5[^"]*"[^>]*>(.*?)</p>', raw, re.S)
+        if not p_m:
+            p_m = re.search(r"<p[^>]*>(.*?)</p>", raw, re.S)
         meta = _clean(p_m.group(1)) if p_m else ""
 
         ext_m = re.search(
@@ -166,22 +346,59 @@ def _fetch_raon(slug: str, label: str, kind: str):
             if dm:
                 delta = f"{dm.group(1)}{dm.group(2)}"
 
-        items.append(
-            {
-                "rank": rank,
-                "title": title,
-                "meta": meta,
-                "platform": plat_final,
-                "kind": "영화" if kind == "movie" else "드라마·TV",
-                "delta": delta,
-                "is_new": is_new,
-                "url": item_url,
-            }
-        )
+        item = {
+            "rank": rank,
+            "title": title,
+            "meta": meta,
+            "platform": plat_final,
+            "kind": "영화" if kind == "movie" else "드라마·TV",
+            "delta": delta,
+            "is_new": is_new,
+            "url": item_url,
+        }
+        rec = work_map.get(_norm_title(title))
+        if rec:
+            # use the cleaner genre·cast line from the work data when available
+            if rec.get("meta"):
+                item["meta"] = rec["meta"]
+            _apply_meta(item, rec)
+
+        items.append(item)
         if len(items) >= limit:
             break
 
     return slug, kind, rank_date, items
+
+
+# ---------------------------------------------------------------------------
+# movienote.kr
+# ---------------------------------------------------------------------------
+
+_MN_CARD_RE = re.compile(r'<a\b([^>]*class="card[^"]*"[^>]*)>(.*?)</a>', re.S)
+
+
+def _parse_mn_cards(fragment: str):
+    cards = []
+    for m in _MN_CARD_RE.finditer(fragment):
+        attrs, inner = m.group(1), m.group(2)
+        href_m = re.search(r'href="([^"]+)"', attrs)
+        t_m = re.search(r'<span class="t">([^<]+)</span>', inner)
+        if not (href_m and t_m):
+            continue
+        img_m = re.search(r'<img[^>]*src="([^"]+)"', inner)
+        href = href_m.group(1)
+        title = _clean(t_m.group(1))
+        if not title:
+            continue
+        cards.append(
+            {
+                "title": title,
+                "href": href,
+                "detail_url": ("https://movienote.kr" + href) if href.startswith("/") else href,
+                "poster": img_m.group(1) if img_m else "",
+            }
+        )
+    return cards
 
 
 def _fetch_movienote_home():
@@ -196,78 +413,83 @@ def _fetch_movienote_home():
         if not h2_m:
             continue
         heading = _clean(h2_m.group(1))
-
-        cards = [
-            _clean(t)
-            for t in re.findall(r'<span class="t">([^<]+)</span>', sec)
-            if _clean(t)
-        ]
+        cards = _parse_mn_cards(sec)
 
         if "극장 박스오피스" in heading:
             dm = re.search(r"(\d{4}-\d{2}-\d{2})", heading)
             bo_date = dm.group(1).replace("-", ".") if dm else ""
-            for i, title in enumerate(cards[:10], 1):
+            for i, c in enumerate(cards[:10], 1):
                 boxoffice.append(
                     {
                         "rank": i,
-                        "title": title,
+                        "title": c["title"],
                         "meta": "극장 박스오피스 · CGV/메가박스/롯데시네마",
                         "platform": "극장",
                         "kind": "영화",
                         "delta": "",
                         "is_new": False,
-                        "url": f"https://www.cgv.co.kr/search/?query={quote(title)}",
-                        "theater_links": _theater_links(title),
+                        "url": f"https://www.cgv.co.kr/search/?query={quote(c['title'])}",
+                        "theater_links": _theater_links(c["title"]),
+                        "poster": c["poster"] or None,
+                        "_detail_url": c["detail_url"],
                     }
                 )
         elif "애플TV+ 영화" in heading:
-            for i, title in enumerate(cards[:10], 1):
+            for i, c in enumerate(cards[:10], 1):
                 apple_movie.append(
                     {
                         "rank": i,
-                        "title": title,
+                        "title": c["title"],
                         "meta": "Apple TV+ 영화 TOP",
                         "platform": "애플TV+",
                         "kind": "영화",
                         "delta": "",
                         "is_new": False,
-                        "url": f"https://tv.apple.com/kr/search?term={quote(title)}",
+                        "url": f"https://tv.apple.com/kr/search?term={quote(c['title'])}",
+                        "poster": c["poster"] or None,
+                        "_detail_url": c["detail_url"],
                     }
                 )
         elif "애플TV+ 드라마" in heading:
-            for i, title in enumerate(cards[:10], 1):
+            for i, c in enumerate(cards[:10], 1):
                 apple_series.append(
                     {
                         "rank": i,
-                        "title": title,
+                        "title": c["title"],
                         "meta": "Apple TV+ 드라마·시리즈 TOP",
                         "platform": "애플TV+",
                         "kind": "드라마·TV",
                         "delta": "",
                         "is_new": False,
-                        "url": f"https://tv.apple.com/kr/search?term={quote(title)}",
+                        "url": f"https://tv.apple.com/kr/search?term={quote(c['title'])}",
+                        "poster": c["poster"] or None,
+                        "_detail_url": c["detail_url"],
                     }
                 )
         elif "새로 올라온 영화" in heading:
-            for title in cards[:12]:
+            for c in cards[:12]:
                 new_movies.append(
                     {
-                        "title": title,
+                        "title": c["title"],
                         "platform": "신작 등록",
                         "kind": "영화",
                         "meta": "최신 공개 영화",
-                        "url": f"https://search.naver.com/search.naver?query={quote(title + ' 영화 보는곳')}",
+                        "url": f"https://search.naver.com/search.naver?query={quote(c['title'] + ' 영화 보는곳')}",
+                        "poster": c["poster"] or None,
+                        "_detail_url": c["detail_url"],
                     }
                 )
         elif "새로 올라온 시리즈" in heading:
-            for title in cards[:12]:
+            for c in cards[:12]:
                 new_series.append(
                     {
-                        "title": title,
+                        "title": c["title"],
                         "platform": "신작 등록",
                         "kind": "드라마·TV",
                         "meta": "최신 공개 시리즈·TV",
-                        "url": f"https://search.naver.com/search.naver?query={quote(title + ' OTT 보는곳')}",
+                        "url": f"https://search.naver.com/search.naver?query={quote(c['title'] + ' OTT 보는곳')}",
+                        "poster": c["poster"] or None,
+                        "_detail_url": c["detail_url"],
                     }
                 )
 
@@ -280,26 +502,52 @@ def _fetch_movienote_list(kind: str):
 
     out = []
     label = "영화" if kind == "movie" else "드라마·TV"
-    for m in re.finditer(
-        r'<a[^>]*class="card[^"]*"[^>]*href="([^"]+)"[^>]*>.*?<span class="t">([^<]+)</span>',
-        text,
-        re.S,
-    ):
-        href, title = m.group(1), _clean(m.group(2))
-        if not title:
-            continue
+    for c in _parse_mn_cards(text):
         out.append(
             {
-                "title": title,
+                "title": c["title"],
                 "platform": "OTT·극장 신작" if kind == "movie" else "OTT·TV 신작",
                 "kind": label,
                 "meta": f"최신 공개 {label}",
-                "url": f"https://movienote.kr{href}" if href.startswith("/") else href,
+                "url": c["detail_url"],
+                "poster": c["poster"] or None,
+                "_detail_url": c["detail_url"],
             }
         )
         if len(out) >= 20:
             break
     return out
+
+
+def _fetch_movienote_detail(url: str) -> dict:
+    """Read the ★ rating and the 줄거리 section from a movienote.kr detail page."""
+    text = _get(url)
+    rec: dict = {}
+    st = re.search(r'<span class="st">\s*★\s*([0-9]+(?:\.[0-9]+)?)\s*</span>', text)
+    if st:
+        try:
+            val = float(st.group(1))
+            if val > 0:
+                rec["rating"] = round(val, 1)
+                rec["rating_scale"] = 10
+                rec["rating_source"] = "무비노트 ★"
+        except ValueError:
+            pass
+    hm = re.search(
+        r'<h2[^>]*>[^<]*줄거리[^<]*</h2>(.*?)(?=<h2|<div class="admid"|</article>|$)',
+        text,
+        re.S,
+    )
+    if hm:
+        chunk = hm.group(1)
+        fold = re.search(r'<div class="fold">(.*?)</div>', chunk, re.S)
+        body = fold.group(1) if fold else chunk
+        ps = re.findall(r"<p[^>]*>(.*?)</p>", body, re.S)
+        syn = " ".join(_clean(p) for p in ps if _clean(p))
+        syn = _shorten(syn)
+        if syn:
+            rec["overview"] = syn
+    return rec
 
 
 def _fetch_watcha():
@@ -330,6 +578,142 @@ def _fetch_watcha():
     dm = re.search(r"(\d{4}-\d{2}-\d{2})", text)
     w_date = dm.group(1).replace("-", ".") if dm else ""
     return w_date, items
+
+
+# ---------------------------------------------------------------------------
+# optional TMDB API enrichment (only when TMDB_API_KEY is set)
+# ---------------------------------------------------------------------------
+
+def _tmdb_lookup(title: str, kind: str, api_key: str) -> dict | None:
+    search_type = "tv" if ("드라마" in kind or "TV" in kind) else "movie"
+    qs = urllib.parse.urlencode({"api_key": api_key, "language": "ko-KR", "query": title})
+    url = f"https://api.themoviedb.org/3/search/{search_type}?{qs}"
+    try:
+        text = _get(url, timeout=8)
+        data = json.loads(text)
+    except Exception:
+        return None
+    results = data.get("results") or []
+    if not results:
+        return None
+    r = results[0]
+    rec: dict = {}
+    if r.get("poster_path"):
+        rec["poster"] = f"https://image.tmdb.org/t/p/w342{r['poster_path']}"
+    if (r.get("overview") or "").strip():
+        rec["overview"] = _shorten(r["overview"].strip())
+    va = r.get("vote_average")
+    vc = r.get("vote_count")
+    if isinstance(va, (int, float)) and va > 0 and (not vc or vc >= 5):
+        rec["rating"] = round(float(va), 1)
+        rec["rating_scale"] = 10
+        rec["rating_source"] = "TMDB"
+        if isinstance(vc, (int, float)):
+            rec["rating_count"] = int(vc)
+    if r.get("id"):
+        rec["tmdb_id"] = r["id"]
+    return rec or None
+
+
+def _tmdb_fill(meta_by_title: dict, titles: list, api_key: str) -> int:
+    """Fill items that still lack poster/overview/rating from the TMDB API."""
+    todo = []
+    for t in titles:
+        rec = meta_by_title.get(t)
+        if not rec or not (rec.get("poster") and rec.get("overview") and rec.get("rating")):
+            todo.append(t)
+    filled = 0
+    if not todo:
+        return 0
+
+    def work(t):
+        rec = meta_by_title.get(t) or {}
+        got = _tmdb_lookup(rec.get("title_display") or t, rec.get("kind") or "영화", api_key)
+        return t, got
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        for t, got in ex.map(work, todo):
+            if not got:
+                continue
+            rec = meta_by_title.setdefault(t, {})
+            for k, v in got.items():
+                rec.setdefault(k, v)
+            filled += 1
+    return filled
+
+
+# ---------------------------------------------------------------------------
+# metadata merge
+# ---------------------------------------------------------------------------
+
+def _iter_all_items(data: dict):
+    for section in ("movies", "series"):
+        for bucket in (data.get(section) or {}).values():
+            for it in bucket.get("items") or []:
+                yield it
+    for key in ("new_movies", "new_series"):
+        for it in data.get(key) or []:
+            yield it
+
+
+def _merge_rec(base: dict, extra: dict) -> dict:
+    for k, v in extra.items():
+        if v in (None, ""):
+            continue
+        if base.get(k) in (None, ""):
+            base[k] = v
+    return base
+
+
+def _finalize_metadata(data: dict, meta_by_title: dict) -> None:
+    """Apply collected metadata to every item and normalise optional fields."""
+    for it in _iter_all_items(data):
+        title_key = _norm_title(it.get("title") or "")
+        rec = meta_by_title.get(title_key)
+        if rec:
+            _apply_meta(it, rec, only_missing=True)
+        it.pop("_detail_url", None)
+        # optional TMDB-ready fields always present (null when unavailable)
+        it.setdefault("poster", None)
+        it.setdefault("overview", None)
+        it.setdefault("rating", None)
+        if it.get("rating") in (None, ""):
+            it["rating"] = None
+            for k in ("rating_scale", "rating_source", "rating_count", "tmdb_id"):
+                it.pop(k, None)
+        else:
+            it.setdefault("rating_scale", 10)
+            it.setdefault("rating_source", "")
+
+    # top-level provenance note
+    items = list(_iter_all_items(data))
+    total = len(items)
+    with_poster = sum(1 for x in items if x.get("poster"))
+    with_overview = sum(1 for x in items if x.get("overview"))
+    with_rating = sum(1 for x in items if x.get("rating") is not None)
+    tmdb_key = os.environ.get("TMDB_API_KEY", "").strip()
+    data["meta"] = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "metadata": {
+            "poster": "공개 페이지 포스터 이미지 URL — ott.raondr.com(CloudFront webp), movienote.kr(TMDB image CDN)",
+            "overview": "공개 페이지 줄거리·작품 소개 — ott.raondr.com synopsis, movienote.kr 줄거리",
+            "rating": "공개 페이지 평점 — rating_source·rating_scale 참고 (ott.raondr.com 제공처 평점 5점제, movienote.kr ★ 10점제)",
+            "coverage": {
+                "total_items": total,
+                "with_poster": with_poster,
+                "with_overview": with_overview,
+                "with_rating": with_rating,
+            },
+        },
+        "tmdb_api": {
+            "connected": bool(tmdb_key),
+            "note": (
+                "TMDB_API_KEY 환경변수로 official TMDB API 보강이 켜져 있음 (rating_source: TMDB)."
+                if tmdb_key
+                else "TMDB API 키 미연결 — 위 값은 공개 페이지에서 추출한 실제 값이며, poster·overview·rating 필드는 TMDB 필드와 같은 이름·형태로 두어 키 연결 시 그대로 보강할 수 있음."
+            ),
+        },
+    }
 
 
 def fetch_all_live():
@@ -470,6 +854,12 @@ def fetch_all_live():
                             "is_chart_new": True,
                             "chart_rank": cr[0] if cr else it["rank"],
                             "chart_label": f"{cr[1]} {cr[0]}위" if cr else f"{bucket_dict[slug]['name']} {it['rank']}위",
+                            "poster": it.get("poster"),
+                            "overview": it.get("overview"),
+                            "rating": it.get("rating"),
+                            "rating_scale": it.get("rating_scale"),
+                            "rating_source": it.get("rating_source"),
+                            "rating_count": it.get("rating_count"),
                         }
                     )
         chart_new.sort(key=lambda x: x.get("chart_rank", 999))
@@ -505,7 +895,7 @@ def fetch_all_live():
             item["rank"] = idx
         return out
 
-    return {
+    data = {
         "date": primary_date,
         "order": order,
         "series_order": [x for x in order if x != "boxoffice"],
@@ -514,6 +904,72 @@ def fetch_all_live():
         "new_movies": merge_new(movies, new_movies, "영화"),
         "new_series": merge_new(series, new_series, "드라마·TV"),
     }
+
+    # ---- collect metadata by title (raondr first, movienote detail fills gaps)
+    meta_by_title: dict = {}
+    for it in _iter_all_items(data):
+        key = _norm_title(it.get("title") or "")
+        if not key:
+            continue
+        rec = {}
+        for k in ("poster", "overview", "rating", "rating_scale", "rating_source", "rating_count"):
+            if it.get(k) not in (None, ""):
+                rec[k] = it[k]
+        if rec:
+            base = meta_by_title.setdefault(key, {})
+            _merge_rec(base, rec)
+
+    # ---- movienote detail pages: ★ rating + 줄거리 (unique detail URLs only)
+    detail_urls = {}
+    for it in _iter_all_items(data):
+        du = it.get("_detail_url")
+        if du:
+            detail_urls.setdefault(du, None)
+
+    detail_results: dict = {}
+    if detail_urls:
+        def _one(u):
+            try:
+                return u, _fetch_movienote_detail(u)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[warn] movienote detail failed {u}: {exc}", file=sys.stderr)
+                return u, {}
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+            for u, rec in ex.map(_one, list(detail_urls.keys())):
+                detail_results[u] = rec
+
+    for it in _iter_all_items(data):
+        du = it.get("_detail_url")
+        if not du:
+            continue
+        rec = detail_results.get(du) or {}
+        key = _norm_title(it.get("title") or "")
+        if rec and key:
+            base = meta_by_title.setdefault(key, {})
+            _merge_rec(base, rec)
+
+    # ---- optional TMDB API fill (no-op without TMDB_API_KEY)
+    tmdb_key = os.environ.get("TMDB_API_KEY", "").strip()
+    if tmdb_key:
+        display = {}
+        for it in _iter_all_items(data):
+            key = _norm_title(it.get("title") or "")
+            if key and key not in display:
+                display[key] = {"title_display": it.get("title") or "", "kind": it.get("kind") or ""}
+        for k, v in display.items():
+            meta_by_title.setdefault(k, {}).update(v)
+        try:
+            filled = _tmdb_fill(meta_by_title, list(display.keys()), tmdb_key)
+            print(f"[ok] TMDB API filled {filled} titles", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[warn] TMDB fill failed: {exc}", file=sys.stderr)
+        for k in display:
+            meta_by_title.get(k, {}).pop("title_display", None)
+            meta_by_title.get(k, {}).pop("kind", None)
+
+    _finalize_metadata(data, meta_by_title)
+    return data
 
 
 def _count_items(data: dict) -> int:
@@ -524,6 +980,29 @@ def _count_items(data: dict) -> int:
     total += len(data.get("new_movies") or [])
     total += len(data.get("new_series") or [])
     return total
+
+
+def _sync_html_inline(html_path: str, data: dict) -> bool:
+    """Keep the inline window.initialData in ott/index.html in sync with data.json."""
+    if not os.path.exists(html_path):
+        return False
+    with open(html_path, "r", encoding="utf-8") as fh:
+        html = fh.read()
+    compact = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    new_html, n = re.subn(
+        r"(<script>window\.initialData = ).*?(</script>)",
+        lambda m: m.group(1) + compact + m.group(2),
+        html,
+        count=1,
+        flags=re.S,
+    )
+    if n == 0 or new_html == html:
+        return False
+    tmp = html_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(new_html)
+    os.replace(tmp, html_path)
+    return True
 
 
 def main() -> int:
@@ -548,29 +1027,39 @@ def main() -> int:
     payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     out_path = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    html_path = os.path.join(os.path.dirname(out_path), "index.html")
+
+    cov = data["meta"]["metadata"]["coverage"]
+    summary = (
+        f"date={data.get('date') or '-'} "
+        f"movies.total={len(data['movies']['total']['items'])} "
+        f"series.total={len(data['series']['total']['items'])} "
+        f"new_movies={len(data['new_movies'])} new_series={len(data['new_series'])} "
+        f"total_items={count} "
+        f"poster={cov['with_poster']}/{cov['total_items']} "
+        f"overview={cov['with_overview']}/{cov['total_items']} "
+        f"rating={cov['with_rating']}/{cov['total_items']}"
+    )
 
     old = None
     if os.path.exists(out_path):
         with open(out_path, "r", encoding="utf-8") as fh:
             old = fh.read()
 
-    summary = (
-        f"date={data.get('date') or '-'} "
-        f"movies.total={len(data['movies']['total']['items'])} "
-        f"series.total={len(data['series']['total']['items'])} "
-        f"new_movies={len(data['new_movies'])} new_series={len(data['new_series'])} "
-        f"total_items={count}"
-    )
-
     if old == payload:
-        print(f"[ok] unchanged ({summary})")
+        synced = _sync_html_inline(html_path, data)
+        print(f"[ok] unchanged ({summary})" + (" [html synced]" if synced else ""))
         return 0
 
     tmp_path = out_path + ".tmp"
     with open(tmp_path, "w", encoding="utf-8") as fh:
         fh.write(payload)
     os.replace(tmp_path, out_path)
-    print(f"[ok] wrote {out_path} ({summary}, {len(payload.encode('utf-8'))} bytes)")
+    synced = _sync_html_inline(html_path, data)
+    print(
+        f"[ok] wrote {out_path} ({summary}, {len(payload.encode('utf-8'))} bytes)"
+        + (" [html synced]" if synced else "")
+    )
     return 0
 
 
