@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>지금 뜨는 OTT</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="description" content="넷플릭스·티빙·쿠팡플레이·디즈니+·웨이브·애플TV+·왓챠·극장의 최신 순위와 신작을 한눈에. 매일 오전 6시 자동 갱신.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="지금뜨는OTT">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
     --bg: #0e1015;
@@ -65,6 +75,21 @@
     margin-top: 3px;
     font-size: 12px;
     color: var(--ink-soft);
+  }
+  .auto-note {
+    margin-top: 2px;
+    font-size: 11px;
+    color: #6b7488;
+    letter-spacing: -0.01em;
+  }
+  .auto-note .dot-live {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: var(--up);
+    vertical-align: 1px;
   }
   .refresh-btn {
     border: 1px solid var(--line);
@@ -359,6 +384,7 @@
       <div>
         <h1>지금 뜨는 OTT</h1>
         <div class="sub" id="statusSub">불러오는 중...</div>
+        <div class="auto-note"><span class="dot-live"></span>매일 오전 6시 자동 갱신</div>
       </div>
       <button class="refresh-btn" id="refreshBtn" type="button">
         <span class="spin">↻</span><span>최신 갱신</span>
@@ -711,6 +737,15 @@ document.addEventListener("visibilitychange", () => {
 });
 
 render();
+// Always pull the latest data.json on launch (daily GitHub Action refreshes it).
+doRefresh(false);
+
+// Register the service worker so the app installs as a PWA and works offline.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
 </script>
 </body>
 </html>
