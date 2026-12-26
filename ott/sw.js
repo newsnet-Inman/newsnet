@@ -2,7 +2,7 @@
  * - data.json: network-first (falls back to cached copy when offline)
  * - app shell (index.html, manifest, icons): cache-first with background refresh
  */
-const VERSION = "ott-v2-20261227";
+const VERSION = "ott-v2-20261227b";
 const SHELL_CACHE = `shell-${VERSION}`;
 const DATA_CACHE = `data-${VERSION}`;
 
@@ -101,6 +101,30 @@ async function cacheFirstWithRefresh(request, fallbackUrl) {
   });
 }
 
+async function networkFirstNavigate(request) {
+  // Always try the network first for the page shell so a deployed update shows
+  // immediately on returning phones; fall back to the cached shell offline.
+  const cache = await caches.open(SHELL_CACHE);
+  try {
+    const response = await fetch(request, { cache: "no-store" });
+    if (response && response.ok) {
+      cache.put("./index.html", response.clone()).catch(() => {});
+      return response;
+    }
+    throw new Error(`HTTP ${response && response.status}`);
+  } catch (err) {
+    const cached =
+      (await cache.match("./index.html")) ||
+      (await cache.match(request, { ignoreSearch: true })) ||
+      (await cache.match("./"));
+    if (cached) return cached;
+    return new Response("오프라인 상태예요. 인터넷에 연결한 뒤 다시 열어 주세요.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
@@ -120,7 +144,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(cacheFirstWithRefresh(request, "./index.html"));
+    event.respondWith(networkFirstNavigate(request));
     return;
   }
 
